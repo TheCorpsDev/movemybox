@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MoveMyBox",
+  "version": "../package.json",
+  "identifier": "it.thecorpscloud.movemybox",
+  "build": { "frontendDist": "../pagina" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU5RjA3MDBDNjBCOTU2MjcKUldRblZybGdESER3NlU1SnlOcWNaVEJheGFPSlRnNHhrdTRlcDhVUlFVSFF6U2JXVnhGTmpXVEIK",
+      "endpoints": ["https://github.com/TheCorpsDev/movemybox/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "TheCorps",
+    "shortDescription": "Copia una VPS sul PC e la rimette identica su un'altra",
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["Italian"], "installerHooks": "installer.nsh" } },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+  }
+}

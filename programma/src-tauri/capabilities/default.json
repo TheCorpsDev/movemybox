@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Solo la pagina locale del programma. Quella servita dal motore non ha alcun permesso.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

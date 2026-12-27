@@ -1,0 +1,18 @@
+#!/bin/bash
+# Messo da «movemybox autorizza»: è l'unica cosa che le copie programmate possono
+# fare da root senza password. Riceve da stdin dove mandare la copia e la chiave:
+# accetta solo il tunnel verso il PC e solo la chiave di chi ha dato il permesso.
+set -Eeuo pipefail
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+QUI=/usr/local/lib/movemybox
+no() { echo "Copia programmata rifiutata: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || no "servono i permessi di root."
+f=$(mktemp /dev/shm/movemybox-root.XXXXXX); trap 'rm -f "$f"' EXIT
+{ head -c 4096 | grep -aE '^(RESTIC_REPOSITORY|RESTIC_PASSWORD|FERMO_MAX)=' > "$f"; } || no "richiesta vuota."
+prendi() { sed -n "s/^$1=//p" "$f" | head -1; }
+[[ "$(prendi RESTIC_REPOSITORY)" =~ ^rest:http://trasloco:[0-9a-f]{48}@127\.0\.0\.1:[0-9]{1,5}/vps/$ ]] || no "destinazione non valida."
+[[ "$(prendi FERMO_MAX)" =~ ^([1-9]|[1-5][0-9])?$ ]] || no "durata della fermata non valida."
+[ "$(prendi RESTIC_PASSWORD | tr -d '\n' | sha256sum | cut -d' ' -f1)" = "$(cat "$QUI/impronta")" ] || no "la chiave non è quella di chi ha dato il permesso."
+trap - EXIT
+exec bash "$QUI/salva.sh" "$f" completo

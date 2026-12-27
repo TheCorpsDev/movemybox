@@ -1,0 +1,17 @@
+# Copie, chiavi e dati di prova non entrano mai nel repository
+/copie/
+/strumenti/
+/laboratorio/dati/
+*.qcow2
+*.img
+chiave*
+# Risultati della compilazione, e copie dei file dell'interfaccia
+/dist/
+/programma/node_modules/
+/programma/src-tauri/target/
+/programma/src-tauri/gen/
+/programma/src-tauri/motore.tar.gz
+/programma/pagina/stile.css
+/programma/pagina/onest.woff2
+/programma/pagina/onest-licenza.txt
+/programma/pagina/icona.svg
