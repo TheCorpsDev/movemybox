@@ -26,6 +26,10 @@ const [, , url, fuori, ...volute] = process.argv, conf = f => `${process.env.CON
     async inizio() { await p.setViewportSize({ width: 1000, height: 786 }); scrivi('programmate.json', programmate); await va(); await aspetto('chiaro'); await va(); await foto('inizio-chiaro'); await aspetto('scuro'); await va(); await foto('inizio-scuro'); await aspetto('chiaro'); await p.setViewportSize({ width: 1000, height: 820 }); },
     async novita() { await va(); await p.evaluate(() => dispatchEvent(new CustomEvent('aggiornamento', { detail: { stato: 'pronta', versione: '0.3.0' } }))); await foto('novita', true); },
     async trasloco1() { scrivi('trasloco.json', { modo: 'nuova', vecchia: 'vps', nuova: '203.0.113.7', passo: 'accendi', spenta: 1 }); await va('trasloco'); await foto('trasloco', true); scrivi('trasloco.json'); },
+    async conta() { // disco lento: la pagina c'è già, il numero arriva dopo
+      scrivi('spazio.json'); await p.route('**/api/occupati', async s => { await new Promise(r => setTimeout(r, 2500)); await s.continue().catch(() => {}); }); // la ricarica di va() annulla la prima
+      await va(); await vedi('Counting how much space they take up in'); await foto('conta'); await vedi('They take up'); await p.unroute('**/api/occupati'); await va(); await vedi('They take up');
+    },
     async sposta() { await va('sposta'); await foto('sposta'); },
     async programmate() { await va('programmate'); await foto('programmate', true); },
     async trasloco() {
@@ -45,6 +49,9 @@ const [, , url, fuori, ...volute] = process.argv, conf = f => `${process.env.CON
     },
     async salvataggio() { await stira([[3.5, 1.5], [9.2, 180], [11.3, 8], [1e6, 16]]); await va('salva'); await c('Begin'); await c('Yes, save everything'); await password(); await p.waitForSelector(`.avviso.ambra:has-text("${I('The sites have been down for')}")`); await p.waitForTimeout(3500); await foto("salvataggio"); await vedi('Copy ready'); await foto('salvato'); await c('Back to home'); await vedi('Last copy'); await stira(); },
     async verifica() { await stira([[1e6, 21]]); await va('verifica'); await c('Verify', 'form button'); await password(); await p.waitForSelector('.elenco'); await foto('verifica'); await c('Back to home'); await vedi('Last copy'); },
+    async ritorno() { // «Back to home» deve funzionare ogni volta, non solo la prima
+      await va(); for (const volta of [1, 2, 3]) { await c('Check', '.righe button'); await c('Check', 'dialog button'); await vedi('The copies are intact'); await vedi('there are no errors'); if (volta === 1) { await c('Technical details', 'summary'); await foto('controllo', true); } await c('Back to home'); await vedi('Last copy'); if (new URL(p.url()).hash) throw Error('indirizzo sporco: ' + p.url()); }
+    },
     async permesso() { scrivi('programmate.json'); await va('programmate'); await p.fill('#ora', '9.30'); await c('Turn on'); await password(); await vedi('Scheduled copies are on'); await foto('permesso'); await c('Back to home'); await vedi('Every Sunday at 09:30'); await foto('dopo-permesso'); },
     async spostamento() { await va('sposta'); await p.fill('#nome-cartella', 'Copies of the VPS'); await c('Move the copies'); await vedi('Copies moved'); await foto('spostate'); await c('Back to home'); await vedi('Last copy'); },
   };

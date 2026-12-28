@@ -126,11 +126,11 @@ prepara() {
   serve_disco "$COPIE"
   [ ! -s "$CONF/cartella" ] || [ -n "${MOVEMYBOX_COPIE:-}" ] || [ -e "$COPIE/vps/config" ] || errore "the copies should be in $(percorso "$COPIE"), but they are no longer there."
   mkdir -p "$STRUMENTI" "$COPIE" "$(dirname "$CHIAVE")"; chmod 700 "$COPIE" "$(dirname "$CHIAVE")"
-  if ! echo "$RESTIC_SHA  $STRUMENTI/restic" | sha256sum -c --status 2>/dev/null; then
+  if ! echo "$RESTIC_SHA  $STRUMENTI/restic" | sha256sum -c > /dev/null 2>&1; then
     dico "Downloading restic $RESTIC_V"
     curl -fsSL "https://github.com/restic/restic/releases/download/v$RESTIC_V/restic_${RESTIC_V}_linux_amd64.bz2" | bunzip2 > "$STRUMENTI/restic"
   fi
-  if ! echo "$SERVER_SHA  $STRUMENTI/rest-server" | sha256sum -c --status 2>/dev/null; then
+  if ! echo "$SERVER_SHA  $STRUMENTI/rest-server" | sha256sum -c > /dev/null 2>&1; then
     dico "Downloading rest-server $SERVER_V"
     curl -fsSL "https://github.com/restic/rest-server/releases/download/v$SERVER_V/rest-server_${SERVER_V}_linux_amd64.tar.gz" \
       | tar -xzf - -O "rest-server_${SERVER_V}_linux_amd64/rest-server" > "$STRUMENTI/rest-server"

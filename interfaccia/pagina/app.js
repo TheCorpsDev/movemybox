@@ -27,7 +27,7 @@ function h(tipo, attributi = {}, ...figli) { // il testo entra sempre come testo
   }
   e.append(...figli.flat().filter(f => f != null && f !== false)); return e;
 }
-const tasto = (testo, fai, classe = '', altro = {}) => h('button.tasto' + (classe && '.' + classe), { type: 'button', onclick: fai, ...altro }, testo);
+const tasto = (testo, fai, classe = '', altro = {}) => h('button.tasto' + (classe && '.' + classe), { type: 'button', onclick: () => fai(), ...altro }, testo); // senza l'evento: «chiudi» lo prenderebbe per la pagina dove andare
 const collegamento = (testo, dove, classe = '') => h('a.tasto' + (classe && '.' + classe), { href: '#' + dove }, testo);
 const avviso = (tono, ...testo) => h('.avviso' + (tono && '.' + tono), {}, icona(tono === 'ambra' || tono === 'rosso' ? 'attenzione' : 'nota'), h('div', {}, ...testo));
 const indietro = () => h('a.indietro', { href: '#' }, icona18('indietro'), T`Home`);
@@ -112,7 +112,7 @@ function casa() {
 
     h('section.gruppo', {}, h('h2', {}, T`The copies`), h('.foglio.righe', {},
       porta('programmate', T`Scheduled copies`, testoProgrammate()),
-      riga(T`Where they are`, [T`They take up ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), stato.spazio.disco ? T`. ${gb(stato.spazio.liberi)} free on ${stato.spazio.disco}.` : T`. ${gb(stato.spazio.liberi)} free.`],
+      riga(T`Where they are`, [stato.spazio.usati === null ? T`Counting how much space they take up in ` : T`They take up ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), stato.spazio.disco ? T`. ${gb(stato.spazio.liberi)} free on ${stato.spazio.disco}.` : T`. ${gb(stato.spazio.liberi)} free.`],
         h('.tasti', {}, stato.dischi.length && !stato.fissa && (copia || stato.copie.length) ? collegamento(T`Move`, 'sposta') : null, copia ? apriFile('copie', T`Open`) : null)),
       riga(T`How many to keep`, [stato.tieni ? T`After each successful save, the latest ${stato.tieni} stay and the older ones are deleted.` : T`None are deleted. Each copy only adds what changed.`],
         pillole('tieni', T`How many copies to keep`, [[0, T`All`], ...(stato.tieni && ![3, 5, 10].includes(stato.tieni) ? [[stato.tieni, String(stato.tieni)]] : []), [3, '3'], [5, '5'], [10, '10']], stato.tieni, cambiaTieni)),
@@ -174,7 +174,7 @@ function comeFunziona() {
   h('p.guida', {}, T`A copy is a snapshot: what the apps write afterwards is not in it. Make it right before moving or cancelling. For now it works with Contabo VPSs running Ubuntu.`)));
 }
 async function controllaCopie() {
-  if (await chiedi({ titolo: T`Read all the copies back?`, testo: T`It reads ${gb(stato.spazio.usati)} and looks for errors. It takes a few minutes and does not touch the VPS.`, si: T`Check` })) avvia({ azione: 'controlla' });
+  if (await chiedi({ titolo: T`Read all the copies back?`, testo: stato.spazio.usati === null ? T`It reads everything and looks for errors. It takes a few minutes and does not touch the VPS.` : T`It reads ${gb(stato.spazio.usati)} and looks for errors. It takes a few minutes and does not touch the VPS.`, si: T`Check` })) avvia({ azione: 'controlla' });
 }
 
 function sceltaMacchina(alCambio, iniziale) { // le macchine di ~/.ssh/config, oppure un indirizzo scritto a mano
@@ -259,6 +259,7 @@ const senzaCopia = titolo => [testa(titolo, T`This needs a full copy of the VPS 
 
 /* ---------- dove stanno le copie ---------- */
 function paginaSposta() {
+  if (stato.spazio.usati === null) return [testa(T`Move the copies`, T`Counting how much space they take up.`)];
   const usati = stato.spazio.usati, nome = h('input', { type: 'text', id: 'nome-cartella', value: 'VPS copies', autocomplete: 'off', spellcheck: 'false', oninput: () => mostra() });
   const adatti = [...stato.dischi].sort((a, b) => b.liberi - a.liberi), dove = h('p.aiuto');
   const dischi = pillole('disco', T`Drive`, adatti.map(d => [d.nome, T`${d.nome} ${gb(d.liberi)} free`]), adatti[0]?.nome, () => mostra());
@@ -458,7 +459,7 @@ function paginaLavoro() {
   parti.scritte = 0; parti.chiesta = null; parti.finita = false; vista = parti;
   parti.riquadro = h('section.foglio.imbottito', {}, parti.passi);
   return [h('section.apertura', {}, parti.viaggio, h('.titolone', {}, parti.titolo, parti.sotto)), parti.siti, parti.domanda, parti.esito, parti.riquadro,
-    h('details', {}, h('summary', {}, icona('avanti'), T`Technical details`), parti.registro), parti.fondo];
+    h('details', {}, h('summary', {}, icona('avanti'), T`Technical details`), h('p.guida', {}, T`These are the original messages of the programs at work, in English. You can ignore them: they only help to find the cause if something goes wrong.`), parti.registro), parti.fondo];
 }
 
 function aggiornaLavoro() {
@@ -568,6 +569,7 @@ function esito() {
   if (lavoro.trasloco === 'indietro') return [avviso('', T`${m} is on again, as it was at the time of the final copy. If you had already moved the domains, point them back to its address.`), ...attenzioni, continua()];
   if (lavoro.lascia_spenta) return [avviso('', T`The copy was read back in full and it is good. The sites of the original VPS stay off, even if it reboots.`), ...attenzioni, lavoro.trasloco ? continua() : null].filter(Boolean);
   if (lavoro.trasloco === 'ripristina') return [...attenzioni, avviso('', T`All the files are in place and were read back. Now it has to be rebooted from the panel.`), continua()];
+  if (lavoro.azione === 'controlla') return [avviso('', T`All the copies were read back in full and there are no errors. The VPS was not touched.`)];
   if (lavoro.azione === 'sposta') return [avviso('', T`The copies were read back in full in the new folder, and MoveMyBox uses that one from now on. The previous ones are still there: when you want to free up space, delete them yourself.`)];
   if (lavoro.azione === 'autorizza') return [avviso('', T`${stato.programmate ? cadenza(stato.programmate) + T`, if the PC is on. ` : ''}The VPS accepts only the command that makes the copy without a password.`)];
   if (lavoro.azione === 'revoca') return [avviso('', T`Scheduled copies are off and nothing is left on the VPS.`)];
@@ -643,11 +645,21 @@ function disegna(sulPosto) {
   const pagine = { '': casa, salva: paginaSalva, ripristina: paginaRipristina, accendi: paginaAccendi, verifica: paginaVerifica, sposta: paginaSposta, programmate: paginaProgrammate, trasloco: paginaTrasloco };
   vista = null; document.title = 'MoveMyBox';
   PAGINA.replaceChildren(...(lavoro ? paginaLavoro() : (pagine[location.hash.slice(1)] || casa)()));
-  mostraNovita();
+  mostraNovita(); if (!lavoro) contaLoSpazio();
   if (sulPosto === true) return;
   PAGINA.classList.remove('entra'); void PAGINA.offsetWidth; PAGINA.classList.add('entra');
   if (lavoro) aggiornaLavoro();
   scrollTo(0, 0); PAGINA.focus({ preventScroll: true });
+}
+let contando = false;
+function contaLoSpazio() { // su un disco di Windows dura qualche secondo: la pagina compare prima
+  if (stato.spazio.usati !== null || contando) return;
+  contando = true;
+  chiama('occupati').then(({ usati }) => {
+    if (stato.spazio.usati !== null) return;
+    stato.spazio.usati = usati;
+    if (!lavoro && ['', 'sposta'].includes(location.hash.slice(1))) disegna(true);
+  }, () => {}).finally(() => { contando = false; });
 }
 function mostraErrore(e) {
   if (e instanceof Rifiutata || e instanceof TypeError) return scollegata(e);
