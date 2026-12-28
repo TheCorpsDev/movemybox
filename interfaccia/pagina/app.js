@@ -30,11 +30,11 @@ function h(tipo, attributi = {}, ...figli) { // il testo entra sempre come testo
 const tasto = (testo, fai, classe = '', altro = {}) => h('button.tasto' + (classe && '.' + classe), { type: 'button', onclick: fai, ...altro }, testo);
 const collegamento = (testo, dove, classe = '') => h('a.tasto' + (classe && '.' + classe), { href: '#' + dove }, testo);
 const avviso = (tono, ...testo) => h('.avviso' + (tono && '.' + tono), {}, icona(tono === 'ambra' || tono === 'rosso' ? 'attenzione' : 'nota'), h('div', {}, ...testo));
-const indietro = () => h('a.indietro', { href: '#' }, icona18('indietro'), 'Inizio');
+const indietro = () => h('a.indietro', { href: '#' }, icona18('indietro'), 'Home');
 function icona18(n) { const i = icona(n); i.setAttribute('width', 18); i.setAttribute('height', 18); return i; }
 
-const numero = n => new Intl.NumberFormat('it-IT').format(n);
-const gb = b => b >= 1e12 ? new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 }).format(b / 1e12) + ' TB' : b >= 1e9 ? new Intl.NumberFormat('it-IT', { maximumFractionDigits: b < 1e10 ? 1 : 0 }).format(b / 1e9) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const numero = n => new Intl.NumberFormat('en-GB').format(n);
+const gb = b => b >= 1e12 ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(b / 1e12) + ' TB' : b >= 1e9 ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: b < 1e10 ? 1 : 0 }).format(b / 1e9) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
 function durata(s) {
   s = Math.max(0, Math.round(s));
   if (s < 60) return s + ' s';
@@ -42,11 +42,11 @@ function durata(s) {
   return Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
 }
 function quando(iso) {
-  const d = new Date(iso), oggi = new Date(), ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const d = new Date(iso), oggi = new Date(), ora = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const giorni = Math.round((new Date(oggi.toDateString()) - new Date(d.toDateString())) / 864e5);
-  if (giorni === 0) return `oggi alle ${ora}`;
-  if (giorni === 1) return `ieri alle ${ora}`;
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: d.getFullYear() === oggi.getFullYear() ? undefined : 'numeric' }) + ` alle ${ora}`;
+  if (giorni === 0) return `today at ${ora}`;
+  if (giorni === 1) return `yesterday at ${ora}`;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: d.getFullYear() === oggi.getFullYear() ? undefined : 'numeric' }) + ` at ${ora}`;
 }
 
 /* ---------- dialogo col programma ---------- */
@@ -64,7 +64,7 @@ async function chiama(dove, corpo) {
   return dati;
 }
 
-function chiedi({ titolo, testo, si, no = 'Annulla', pericolo }) { // finestra di conferma
+function chiedi({ titolo, testo, si, no = 'Cancel', pericolo }) { // finestra di conferma
   const d = $('#conferma');
   return new Promise(esito => {
     const chiudi = v => { d.close(); esito(v); };
@@ -74,7 +74,7 @@ function chiedi({ titolo, testo, si, no = 'Annulla', pericolo }) { // finestra d
   });
 }
 
-const apriFile = (cosa, testo = 'Apri') => stato.windows ? tasto(testo, () => chiama('mostra', { cosa }).catch(mostraErrore)) : null;
+const apriFile = (cosa, testo = 'Open') => stato.windows ? tasto(testo, () => chiama('mostra', { cosa }).catch(mostraErrore)) : null;
 
 /* ---------- schermate ---------- */
 let stato = null, lavoro = null, vista = null;
@@ -86,69 +86,69 @@ function viaggio(da, a, corre) {
 }
 
 function casa() {
-  const copia = buona(), v = viaggio(['vps', copia ? copia.nome : 'La tua VPS'], ['pc', 'Questo PC']);
+  const copia = buona(), v = viaggio(['vps', copia ? copia.nome : 'Your VPS'], ['pc', 'This PC']);
   v.style.setProperty('--dove', copia ? 1 : 0);
   const riga = (titolo, testo, ...azione) => h('div', {}, h('div', {}, h('h3', {}, titolo), h('p', {}, ...testo)), ...azione);
   const porta = (dove, titolo, testo) => h('a', { href: '#' + dove }, h('div', {}, h('h3', {}, titolo), h('p', {}, testo)), icona('avanti'));
 
   if (!stato.chiave.esiste || !stato.strumenti) return [
-    h('section.apertura', {}, v, h('.titolone', {}, h('h1', {}, 'Metti la tua VPS in una scatola'),
-      h('p.sotto', {}, 'MoveMyBox copia tutta la VPS su questo PC, cifrata, e la rimette identica su un’altra macchina quando vuoi. ' + (stato.chiave.esiste ? 'Prima scarica due strumenti: le copie e la chiave che hai già restano dove sono.' : 'Prima scarica due strumenti e crea la chiave delle copie.'))),
-    h('.tasti', {}, tasto('Prepara MoveMyBox', () => avvia({ azione: 'prepara' }), 'primo'))), comeFunziona()];
+    h('section.apertura', {}, v, h('.titolone', {}, h('h1', {}, 'Put your VPS in a box'),
+      h('p.sotto', {}, 'MoveMyBox copies the whole VPS to this PC, encrypted, and puts it back identical on another machine whenever you want. ' + (stato.chiave.esiste ? 'First it downloads two tools: the copies and the key you already have stay where they are.' : 'First it downloads two tools and creates the key of the copies.'))),
+    h('.tasti', {}, tasto('Set up MoveMyBox', () => avvia({ azione: 'prepara' }), 'primo'))), comeFunziona()];
 
   if (!stato.collegata || stato.sparita) return [
-    h('section.apertura', {}, viaggio(['vps', 'La tua VPS'], ['pc', 'Questo PC']), h('.titolone', {}, h('h1', {}, stato.collegata ? 'Non trovo più le copie' : `Il disco ${stato.cartella.slice(0, 2)} non è collegato`),
-      h('p.sotto', {}, 'Le copie stanno in ', h('code', {}, stato.cartella), stato.collegata ? ', ma quella cartella non c’è più o è vuota. Se l’hai spostata o rinominata, rimettila dov’era.' : '. Collegalo e riprova: le copie non sono andate perse.')),
-    h('.tasti', {}, tasto('Riprova', async () => { try { stato = await chiama('stato'); disegna(); } catch (e) { mostraErrore(e); } }, 'primo'))), suQuestoPC(riga)];
+    h('section.apertura', {}, viaggio(['vps', 'Your VPS'], ['pc', 'This PC']), h('.titolone', {}, h('h1', {}, stato.collegata ? 'The copies cannot be found' : `Drive ${stato.cartella.slice(0, 2)} is not connected`),
+      h('p.sotto', {}, 'The copies are in ', h('code', {}, stato.cartella), stato.collegata ? ', but that folder no longer exists or is empty. If you moved or renamed it, put it back where it was.' : '. Connect it and try again: the copies are not lost.')),
+    h('.tasti', {}, tasto('Try again', async () => { try { stato = await chiama('stato'); disegna(); } catch (e) { mostraErrore(e); } }, 'primo'))), suQuestoPC(riga)];
 
   const t = stato.trasloco;
   return [
     h('section.apertura', {}, v,
       h('.titolone', {},
-        h('h1', {}, copia ? `Ultima copia: ${quando(copia.quando)}` : 'Nessuna copia della tua VPS, per ora'),
-        h('p.sotto', {}, copia ? `Contiene tutta la VPS ${copia.nome}: ${numero(copia.file)} file, ${gb(copia.byte)}. È stata riletta per intero ed è buona. Ciò che le app hanno scritto dopo non c’è.`
-          : 'La prima copia scarica tutto e può durare mezz’ora. Le successive solo ciò che è cambiato.')),
-      h('.tasti', {}, collegamento(copia ? 'Salva di nuovo' : 'Salva la VPS', 'salva', 'primo'))),
+        h('h1', {}, copia ? `Last copy: ${quando(copia.quando)}` : 'No copy of your VPS yet'),
+        h('p.sotto', {}, copia ? `It holds the whole VPS ${copia.nome}: ${numero(copia.file)} files, ${gb(copia.byte)}. It was read back in full and it is good. What the apps wrote afterwards is not in it.`
+          : 'The first copy downloads everything and can take half an hour. Later ones only download what changed.')),
+      h('.tasti', {}, collegamento(copia ? 'Save again' : 'Save the VPS', 'salva', 'primo'))),
 
-    h('section.gruppo', {}, h('h2', {}, 'Le copie'), h('.foglio.righe', {},
-      porta('programmate', 'Copie programmate', testoProgrammate()),
-      riga('Dove stanno', [`Occupano ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), `. ${stato.spazio.disco ? 'Su ' + stato.spazio.disco + ' restano' : 'Restano'} ${gb(stato.spazio.liberi)} liberi.`],
-        h('.tasti', {}, stato.dischi.length && !stato.fissa && (copia || stato.copie.length) ? collegamento('Sposta', 'sposta') : null, copia ? apriFile('copie', 'Apri') : null)),
-      riga('Quante tenerne', [stato.tieni ? `Dopo ogni salvataggio riuscito restano le ultime ${stato.tieni} e le più vecchie si cancellano.` : 'Nessuna si cancella. Ogni copia aggiunge solo ciò che è cambiato.'],
-        pillole('tieni', 'Quante copie tenere', [[0, 'Tutte'], ...(stato.tieni && ![3, 5, 10].includes(stato.tieni) ? [[stato.tieni, String(stato.tieni)]] : []), [3, '3'], [5, '5'], [10, '10']], stato.tieni, cambiaTieni)),
-      copia ? riga('Controllo', ['Rilegge tutte le copie in cerca di errori. Non tocca la VPS.'], h('.tasti', {}, tasto('Controlla', controllaCopie))) : null)),
+    h('section.gruppo', {}, h('h2', {}, 'The copies'), h('.foglio.righe', {},
+      porta('programmate', 'Scheduled copies', testoProgrammate()),
+      riga('Where they are', [`They take up ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), `. ${gb(stato.spazio.liberi)} free${stato.spazio.disco ? ' on ' + stato.spazio.disco : ''}.`],
+        h('.tasti', {}, stato.dischi.length && !stato.fissa && (copia || stato.copie.length) ? collegamento('Move', 'sposta') : null, copia ? apriFile('copie', 'Open') : null)),
+      riga('How many to keep', [stato.tieni ? `After each successful save, the latest ${stato.tieni} stay and the older ones are deleted.` : 'None are deleted. Each copy only adds what changed.'],
+        pillole('tieni', 'How many copies to keep', [[0, 'All'], ...(stato.tieni && ![3, 5, 10].includes(stato.tieni) ? [[stato.tieni, String(stato.tieni)]] : []), [3, '3'], [5, '5'], [10, '10']], stato.tieni, cambiaTieni)),
+      copia ? riga('Check', ['Reads all the copies back and looks for errors. It does not touch the VPS.'], h('.tasti', {}, tasto('Check', controllaCopie))) : null)),
 
-    h('section.gruppo', {}, h('h2', {}, 'Rimetterla su un’altra macchina'), h('.foglio.righe', {},
-      porta('trasloco', 'Trasloco guidato', t ? `In corso, al passo «${PASSI_TRASLOCO[t.passo]}». Riprendi da lì.` : 'Ti accompagna dall’inizio alla fine: passare a una VPS nuova, mettere in pausa quella che hai, o riprenderla.'),
-      porta('ripristina', 'Ripristina', 'Riscrive una VPS nuova con la copia, passo per passo.'),
-      porta('accendi', 'Accendi', 'Fa partire siti e container, che dopo il ripristino restano spenti.'),
-      porta('verifica', 'Verifica', 'Confronta una VPS con la copia: programmi, container, database, siti.'))),
+    h('section.gruppo', {}, h('h2', {}, 'Put it back on another machine'), h('.foglio.righe', {},
+      porta('trasloco', 'Guided move', t ? `In progress, at the step “${PASSI_TRASLOCO[t.passo]}”. Pick it up from there.` : 'It walks you through from start to finish: moving to a new VPS, pausing the one you have, or resuming it.'),
+      porta('ripristina', 'Restore', 'Rewrites a new VPS with the copy, step by step.'),
+      porta('accendi', 'Start', 'Starts sites and containers, which stay off after a restore.'),
+      porta('verifica', 'Verify', 'Compares a VPS with the copy: packages, containers, databases, sites.'))),
 
     suQuestoPC(riga),
     comeFunziona(),
   ];
 }
 function suQuestoPC(riga) {
-  return h('section.gruppo', {}, h('h2', {}, 'Su questo PC'), h('.foglio.righe', {},
-    riga('Chiave', ['Senza questa chiave le copie non si aprono più. Tienila anche nel gestore di password: è nel file ', h('code', {}, stato.chiave.percorso), '.'], h('.tasti', {}, apriFile('chiave'))),
-    stato.comando === null ? null : riga('Comando nel terminale', stato.comando ? ['In Ubuntu puoi scrivere ', h('code', {}, 'movemybox'), ' e fare le stesse cose senza questa finestra.'] : ['Facoltativo: aggiunge a Ubuntu il comando ', h('code', {}, 'movemybox'), ', per fare le stesse cose senza questa finestra.'],
-      h('.tasti', {}, tasto(stato.comando ? 'Togli' : 'Aggiungi', cambiaComando))),
-    stato.programma ? h('div', { id: 'versione' }, ...rigaVersione()) : riga(`Versione ${stato.versione}`, ['Per aggiornare scarica la versione nuova e rilancia ', h('code', {}, './installa.sh'), '.'])));
+  return h('section.gruppo', {}, h('h2', {}, 'On this PC'), h('.foglio.righe', {},
+    riga('Key', ['Without this key the copies never open again. Keep it in your password manager too: it is in the file ', h('code', {}, stato.chiave.percorso), '.'], h('.tasti', {}, apriFile('chiave'))),
+    stato.comando === null ? null : riga('Terminal command', stato.comando ? ['In Ubuntu you can type ', h('code', {}, 'movemybox'), ' and do the same things without this window.'] : ['Optional: adds to Ubuntu the command ', h('code', {}, 'movemybox'), ', to do the same things without this window.'],
+      h('.tasti', {}, tasto(stato.comando ? 'Remove' : 'Add', cambiaComando))),
+    stato.programma ? h('div', { id: 'versione' }, ...rigaVersione()) : riga(`Version ${stato.versione}`, ['To update, download the new version and run again ', h('code', {}, './install.sh'), '.'])));
 }
 async function cambiaTieni(n) {
   const via = stato.copie.filter(c => c.buona).length - n;
-  if (n && via > 0 && !await chiedi({ titolo: `Tenere solo le ultime ${n}?`, testo: `Adesso ne hai di più: al prossimo salvataggio riuscito ${via === 1 ? 'la più vecchia verrà cancellata' : `le ${via} più vecchie verranno cancellate`} per sempre.`, si: `Tieni ${n}`, pericolo: true })) return disegna(true);
+  if (n && via > 0 && !await chiedi({ titolo: `Keep only the latest ${n}?`, testo: `You have more than that now: at the next successful save ${via === 1 ? 'the oldest one will be deleted' : `the ${via} oldest ones will be deleted`} for good.`, si: `Keep ${n}`, pericolo: true })) return disegna(true);
   try { await chiama('tieni', { quante: n }); stato = await chiama('stato'); disegna(true); } catch (e) { mostraErrore(e); }
 }
 
 /* ---------- aggiornamenti: li cerca e li installa il programma, qui si vede e si decide ---------- */
 let nuova = { stato: 'mai' };
 function rigaVersione() {
-  const testi = { mai: 'Cerca da solo le versioni nuove. Installa solo quando lo dici tu.', cerco: 'Cerco una versione nuova.', aggiornato: 'È la più recente.', pronta: `È uscita la ${nuova.versione}. Il programma si chiude, si aggiorna e si riapre.`,
-    scarico: nuova.percento ? `Scarico la ${nuova.versione}: ${nuova.percento}%.` : `Scarico la ${nuova.versione}.`, errore: nuova.testo, copia: 'Questa copia non è installata: si aggiorna solo quella messa dall’installer.' };
+  const testi = { mai: 'It looks for new versions by itself. It installs them only when you say so.', cerco: 'Looking for a new version.', aggiornato: 'This is the latest version.', pronta: `Version ${nuova.versione} is out. The program closes, updates and opens again.`,
+    scarico: nuova.percento ? `Downloading ${nuova.versione}: ${nuova.percento}%.` : `Downloading ${nuova.versione}.`, errore: nuova.testo, copia: 'This copy is not installed: only the one set up by the installer can update.' };
   const occupato = nuova.stato === 'cerco' || nuova.stato === 'scarico';
-  return [h('div', {}, h('h3', {}, `Versione ${stato.versione}`), h('p', { 'aria-live': 'polite' }, testi[nuova.stato])),
-    h('.tasti', {}, nuova.stato === 'copia' ? null : nuova.stato === 'pronta' ? tasto('Aggiorna', () => aggiorna(true), 'primo') : tasto('Cerca', () => aggiorna(false), '', { disabled: occupato }))];
+  return [h('div', {}, h('h3', {}, `Version ${stato.versione}`), h('p', { 'aria-live': 'polite' }, testi[nuova.stato])),
+    h('.tasti', {}, nuova.stato === 'copia' ? null : nuova.stato === 'pronta' ? tasto('Update', () => aggiorna(true), 'primo') : tasto('Check for updates', () => aggiorna(false), '', { disabled: occupato }))];
 }
 const aggiorna = installa => chiama('aggiorna', { installa }).catch(mostraErrore);
 addEventListener('aggiornamento', e => {
@@ -158,7 +158,7 @@ addEventListener('aggiornamento', e => {
 });
 function mostraNovita() { // un cenno in alto, da qualunque pagina, ma non durante un lavoro
   const c = $('#novita'); c.hidden = nuova.stato !== 'pronta' || !!(lavoro && !lavoro.fine);
-  c.replaceChildren(c.hidden ? '' : tasto(`Aggiorna alla ${nuova.versione}`, () => aggiorna(true)));
+  c.replaceChildren(c.hidden ? '' : tasto(`Update to ${nuova.versione}`, () => aggiorna(true)));
 }
 
 async function cambiaComando() {
@@ -166,23 +166,23 @@ async function cambiaComando() {
 }
 function comeFunziona() {
   const passo = (n, titolo, testo) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, titolo), h('.corpo', {}, testo));
-  return h('details', {}, h('summary', {}, icona('avanti'), 'Come funziona'), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
-    passo(1, 'Salva', 'Copia tutta la VPS mentre i siti sono accesi. Poi li ferma pochi minuti, copia gli ultimi cambiamenti e li riaccende. La copia resta su questo PC, cifrata con la tua chiave.'),
-    passo(2, 'Ripristina', 'Quando vuoi, anche mesi dopo, riscrive una VPS nuova con la copia: programmi, siti, database, utenti e password tornano com’erano. Cambia solo l’indirizzo.'),
-    passo(3, 'Accendi', 'Dopo il ripristino i siti restano spenti, così due VPS non lavorano insieme. Li accendi tu quando la nuova deve prendere il posto della vecchia.'),
-    passo(4, 'Verifica', 'Confronta la VPS nuova con la copia, database compresi. Disdici la vecchia solo quando tutto corrisponde.')),
-  h('p.guida', {}, 'La copia è una fotografia: ciò che le app scrivono dopo non c’è. Falla subito prima di traslocare o di disdire. Per ora funziona con le VPS Contabo con Ubuntu.')));
+  return h('details', {}, h('summary', {}, icona('avanti'), 'How it works'), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
+    passo(1, 'Save', 'Copies the whole VPS while the sites are up. Then it stops them for a few minutes, copies the latest changes and starts them again. The copy stays on this PC, encrypted with your key.'),
+    passo(2, 'Restore', 'Whenever you want, even months later, it rewrites a new VPS with the copy: programs, sites, databases, users and passwords are as they were. Only the address changes.'),
+    passo(3, 'Start', 'After a restore the sites stay off, so that two VPSs never work at the same time. You start them when the new one is to take the place of the old one.'),
+    passo(4, 'Verify', 'Compares the new VPS with the copy, databases included. Cancel the old one only when everything matches.')),
+  h('p.guida', {}, 'A copy is a snapshot: what the apps write afterwards is not in it. Make it right before moving or cancelling. For now it works with Contabo VPSs running Ubuntu.')));
 }
 async function controllaCopie() {
-  if (await chiedi({ titolo: 'Rileggere tutte le copie?', testo: `Legge ${gb(stato.spazio.usati)} e cerca errori. Dura qualche minuto e non tocca la VPS.`, si: 'Controlla' })) avvia({ azione: 'controlla' });
+  if (await chiedi({ titolo: 'Read all the copies back?', testo: `It reads ${gb(stato.spazio.usati)} and looks for errors. It takes a few minutes and does not touch the VPS.`, si: 'Check' })) avvia({ azione: 'controlla' });
 }
 
 function sceltaMacchina(alCambio, iniziale) { // le macchine di ~/.ssh/config, oppure un indirizzo scritto a mano
-  const altra = h('input', { type: 'text', placeholder: 'per esempio root@203.0.113.7', 'aria-label': 'Indirizzo della macchina', autocomplete: 'off', spellcheck: 'false', oninput: () => alCambio() });
+  const altra = h('input', { type: 'text', placeholder: 'for example root@203.0.113.7', 'aria-label': 'Address of the machine', autocomplete: 'off', spellcheck: 'false', oninput: () => alCambio() });
   const nota = stato.macchine.some(m => m.nome === iniziale); if (iniziale && !nota) altra.value = iniziale;
-  const radio = [...stato.macchine.map(m => [m.nome, m.nome]), ['', 'Altro indirizzo']].map(([valore, testo], i) =>
+  const radio = [...stato.macchine.map(m => [m.nome, m.nome]), ['', 'Another address']].map(([valore, testo], i) =>
     h('label', {}, h('input', { type: 'radio', name: 'macchina', value: valore, checked: iniziale ? valore === (nota ? iniziale : '') : i === 0, onchange: () => { mostra(); if (!valore) altra.focus(); alCambio(); } }), h('span', {}, testo)));
-  const campo = h('fieldset.campo', {}, h('legend', {}, 'Quale macchina?'), h('.scelta', { hidden: !stato.macchine.length }, ...radio), altra);
+  const campo = h('fieldset.campo', {}, h('legend', {}, 'Which machine?'), h('.scelta', { hidden: !stato.macchine.length }, ...radio), altra);
   const scelta = () => campo.querySelector('input[name=macchina]:checked').value;
   const mostra = () => { altra.hidden = scelta() !== ''; };
   mostra();
@@ -202,115 +202,115 @@ const modulo = (invia, ...figli) => h('form.foglio.imbottito.modulo', { onsubmit
 const invio = (testo, classe = 'primo') => h('button.tasto.' + classe, { type: 'submit' }, testo);
 
 function paginaSalva() {
-  const macchina = sceltaMacchina(() => {}), caldo = spunta('Copia solo con i siti accesi', 'Non ferma nulla, serve a portarsi avanti. Da sola non basta per ripristinare.');
-  return [testa('Salva la VPS', 'Copia tutto mentre i siti sono accesi, poi li ferma qualche minuto per gli ultimi cambiamenti. Ripartono da soli, anche se questo PC si spegne.'),
-    modulo(() => avvia({ azione: 'salva', macchina: macchina.valore(), solo_caldo: caldo.acceso() }), macchina.campo, caldo.riga, h('.tasti', {}, invio('Comincia')))];
+  const macchina = sceltaMacchina(() => {}), caldo = spunta('Copy only with the sites up', 'It stops nothing and helps you get ahead. On its own it is not enough for a restore.');
+  return [testa('Save the VPS', 'Copies everything while the sites are up, then stops them for a few minutes for the latest changes. They start again by themselves, even if this PC goes off.'),
+    modulo(() => avvia({ azione: 'salva', macchina: macchina.valore(), solo_caldo: caldo.acceso() }), macchina.campo, caldo.riga, h('.tasti', {}, invio('Begin')))];
 }
 
 function paginaRipristina() {
   const copia = buona();
-  if (!copia) return senzaCopia('Ripristina');
-  const ricetta = h('p', {}, 'Dal pannello Contabo installa la stessa versione di Ubuntu della copia, poi aspetta che la macchina si avvii una volta.');
-  scheda(copia.codice).then(s => ricetta.replaceChildren('Dal pannello Contabo installa ', h('b', {}, s.sistema), `, su un disco di almeno ${Math.ceil((+s.root_usati + 2147483648) / 1e9)} GB. Poi aspetta che la macchina si avvii una volta.`), () => {});
-  const indirizzo = h('input', { type: 'text', id: 'indirizzo', placeholder: 'per esempio 203.0.113.7', autocomplete: 'off', spellcheck: 'false' });
-  const rifai = spunta('Sopra c’è già un ripristino da rifare', 'Serve solo se su quella macchina hai già ripristinato questa copia.');
+  if (!copia) return senzaCopia('Restore');
+  const ricetta = h('p', {}, 'From the Contabo panel, install the same version of Ubuntu as the copy, then wait for the machine to boot once.');
+  scheda(copia.codice).then(s => ricetta.replaceChildren('From the Contabo panel, install ', h('b', {}, s.sistema), `, on a disk of at least ${Math.ceil((+s.root_usati + 2147483648) / 1e9)} GB. Then wait for the machine to boot once.`), () => {});
+  const indirizzo = h('input', { type: 'text', id: 'indirizzo', placeholder: 'for example 203.0.113.7', autocomplete: 'off', spellcheck: 'false' });
+  const rifai = spunta('This machine already holds a restore to redo', 'Needed only if you have already restored this copy on that machine.');
   const passo = (n, titolo, ...corpo) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, titolo), h('.corpo', {}, ...corpo));
-  return [testa('Ripristina su una VPS nuova', `Riscrive tutta la macchina con la copia di ${quando(copia.quando)}. Prima di cancellare qualcosa ti mostra il disco e chiede conferma.`),
+  return [testa('Restore on a new VPS', `Rewrites the whole machine with the copy from ${quando(copia.quando)}. Before erasing anything it shows you the disk and asks for confirmation.`),
     modulo(() => avvia({ azione: 'ripristina', macchina: indirizzo.value, copia: copia.codice, rifai: rifai.acceso() }), h('ol.passi', {},
-      passo(1, 'Installa Ubuntu', ricetta),
-      passo(2, 'Avviala in emergenza', h('p', {}, 'Sempre dal pannello, avvia il Rescue System e scegli una password. Tra poco ti verrà chiesta qui.')),
-      passo(3, 'Scrivi il suo indirizzo', h('label.solo-voce', { for: 'indirizzo' }, 'Indirizzo della VPS nuova'), indirizzo, rifai.riga)),
-    h('.tasti', {}, invio('Controlla la macchina')))];
+      passo(1, 'Install Ubuntu', ricetta),
+      passo(2, 'Boot it in rescue mode', h('p', {}, 'From the same panel, start the Rescue System and choose a password. You will be asked for it here in a moment.')),
+      passo(3, 'Type its address', h('label.solo-voce', { for: 'indirizzo' }, 'Address of the new VPS'), indirizzo, rifai.riga)),
+    h('.tasti', {}, invio('Check the machine')))];
 }
 
 function paginaAccendi() {
   const copia = buona(), nota = h('div');
-  const vecchia = spunta('La VPS vecchia è spenta, o i suoi servizi sono fermi', 'Con due VPS accese insieme, notifiche e lavori programmati partirebbero due volte.', () => aggiorna());
-  const macchina = sceltaMacchina(() => aggiorna()), via = invio('Accendi i servizi');
+  const vecchia = spunta('The old VPS is off, or its services are stopped', 'With two VPSs running at once, notifications and scheduled jobs would go out twice.', () => aggiorna());
+  const macchina = sceltaMacchina(() => aggiorna()), via = invio('Start the services');
   function aggiorna() {
     via.disabled = !vecchia.acceso(); nota.replaceChildren(); nota.hidden = true;
     if (copia) scheda(copia.codice).then(s => {
       if (!s.ip.includes(macchina.indirizzo())) return;
       nota.hidden = false;
-      nota.replaceChildren(avviso('ambra', `${macchina.valore()} porta ancora a ${macchina.indirizzo()}, cioè alla VPS di partenza. Per accendere quella nuova cambia HostName in `, h('code', {}, stato.config), ' e torna qui.', h('.tasti', {}, apriFile('config', 'Apri il file'))));
+      nota.replaceChildren(avviso('ambra', `${macchina.valore()} still points to ${macchina.indirizzo()}, which is the original VPS. To start the new one, change HostName in `, h('code', {}, stato.config), ' and come back here.', h('.tasti', {}, apriFile('config', 'Open the file'))));
     }, () => {});
   }
   aggiorna();
-  return [testa('Accendi i servizi', 'Dopo il ripristino siti e container restano spenti. Accendili quando la VPS nuova si è riavviata e deve prendere il posto della vecchia.'),
+  return [testa('Start the services', 'After a restore, sites and containers stay off. Start them when the new VPS has rebooted and is to take the place of the old one.'),
     modulo(() => avvia({ azione: 'accendi', macchina: macchina.valore() }), macchina.campo, nota, vecchia.riga, h('.tasti', {}, via))];
 }
 
 function paginaVerifica() {
   const copia = buona();
-  if (!copia) return senzaCopia('Verifica');
+  if (!copia) return senzaCopia('Verify');
   const nota = h('div', { hidden: true }), macchina = sceltaMacchina(() => aggiorna());
   function aggiorna() {
     nota.hidden = true;
     scheda(copia.codice).then(s => {
       if (!s.ip.includes(macchina.indirizzo())) return;
-      nota.hidden = false; nota.replaceChildren(avviso('', `${macchina.valore()} è la VPS di partenza: vedrai ciò che è cambiato dopo la copia.`));
+      nota.hidden = false; nota.replaceChildren(avviso('', `${macchina.valore()} is the original VPS: you will see what changed after the copy.`));
     }, () => {});
   }
   aggiorna();
-  return [testa('Verifica una VPS', `La confronta con la copia di ${quando(copia.quando)}. Legge soltanto, non cambia nulla.`),
-    modulo(() => avvia({ azione: 'verifica', macchina: macchina.valore(), copia: copia.codice }), macchina.campo, nota, h('.tasti', {}, invio('Verifica')))];
+  return [testa('Verify a VPS', `Compares it with the copy from ${quando(copia.quando)}. It only reads, it changes nothing.`),
+    modulo(() => avvia({ azione: 'verifica', macchina: macchina.valore(), copia: copia.codice }), macchina.campo, nota, h('.tasti', {}, invio('Verify')))];
 }
-const senzaCopia = titolo => [testa(titolo, 'Serve prima una copia completa della VPS.'), h('.tasti', {}, collegamento('Salva la VPS', 'salva', 'primo'))];
+const senzaCopia = titolo => [testa(titolo, 'This needs a full copy of the VPS first.'), h('.tasti', {}, collegamento('Save the VPS', 'salva', 'primo'))];
 
 /* ---------- dove stanno le copie ---------- */
 function paginaSposta() {
-  const usati = stato.spazio.usati, nome = h('input', { type: 'text', id: 'nome-cartella', value: 'Copie VPS', autocomplete: 'off', spellcheck: 'false', oninput: () => mostra() });
+  const usati = stato.spazio.usati, nome = h('input', { type: 'text', id: 'nome-cartella', value: 'VPS copies', autocomplete: 'off', spellcheck: 'false', oninput: () => mostra() });
   const adatti = [...stato.dischi].sort((a, b) => b.liberi - a.liberi), dove = h('p.aiuto');
-  const dischi = pillole('disco', 'Disco', adatti.map(d => [d.nome, `${d.nome} ${gb(d.liberi)} liberi`]), adatti[0]?.nome, () => mostra());
-  const disco = () => sceltoIn(dischi, 'disco'), via = invio('Sposta le copie');
+  const dischi = pillole('disco', 'Drive', adatti.map(d => [d.nome, `${d.nome} ${gb(d.liberi)} free`]), adatti[0]?.nome, () => mostra());
+  const disco = () => sceltoIn(dischi, 'disco'), via = invio('Move the copies');
   function mostra() {
     const d = adatti.find(x => x.nome === disco()), stretto = d.liberi < usati + 2 ** 30;
     via.disabled = stretto || !nome.value.trim();
-    dove.textContent = stretto ? `Su ${d.nome} non c’è posto: servono ${gb(usati + 2 ** 30)}.` : `Le copie staranno in ${d.nome}\\${nome.value.trim()}`;
+    dove.textContent = stretto ? `There is no room on ${d.nome}: ${gb(usati + 2 ** 30)} are needed.` : `The copies will be in ${d.nome}\\${nome.value.trim()}`;
   }
   mostra();
-  return [testa('Sposta le copie', `Adesso sono in ${stato.cartella} e occupano ${gb(usati)}. Le copia nella cartella nuova, le rilegge per intero e solo allora comincia a usare quella.`),
-    modulo(() => avvia({ azione: 'sposta', disco: disco(), nome: nome.value }), campo('Su quale disco?', dischi), h('.campo', {}, h('label.nome', { for: 'nome-cartella' }, 'Nome della cartella'), nome, dove),
-      avviso('', 'Quelle di prima non si cancellano: decidi tu quando toglierle.'), h('.tasti', {}, via))];
+  return [testa('Move the copies', `They are now in ${stato.cartella} and take up ${gb(usati)}. It copies them to the new folder, reads them back in full and only then starts using it.`),
+    modulo(() => avvia({ azione: 'sposta', disco: disco(), nome: nome.value }), campo('On which drive?', dischi), h('.campo', {}, h('label.nome', { for: 'nome-cartella' }, 'Folder name'), nome, dove),
+      avviso('', 'The previous ones are not deleted: you decide when to remove them.'), h('.tasti', {}, via))];
 }
 
 /* ---------- copie programmate ---------- */
-const GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
-const cadenza = p => p.ogni === 'giorno' ? `Ogni giorno alle ${p.ora}` : `Ogni ${GIORNI[p.giorno]} alle ${p.ora}`;
+const GIORNI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const cadenza = p => p.ogni === 'giorno' ? `Every day at ${p.ora}` : `Every ${GIORNI[p.giorno]} at ${p.ora}`;
 function testoProgrammate() {
   const p = stato.programmate;
-  if (!stato.programma) return 'Le fa partire il programma per Windows. Qui trovi il comando da programmare a mano.';
-  if (!p?.attive) return 'Spente. Una copia parte solo quando la fai tu.';
-  return `${cadenza(p)}, se il PC è acceso.${ultimaProgrammata(p)}`;
+  if (!stato.programma) return 'The Windows program starts them. Here you find the command to schedule by hand.';
+  if (!p?.attive) return 'Off. A copy starts only when you make one.';
+  return `${cadenza(p)}, if the PC is on.${ultimaProgrammata(p)}`;
 }
 function ultimaProgrammata(p) {
   const u = p.ultima; if (!u) return '';
   const q = quando(u.quando * 1000);
-  return { riuscita: ` L’ultima, ${q}, è riuscita.`, fallita: ` L’ultima, ${q}, non è riuscita. ${u.motivo || ''}`, fermata: ` L’ultima, ${q}, è stata fermata.`, saltata: ` L’ultima è stata saltata. ${u.motivo || ''}` }[u.esito] || '';
+  return { riuscita: ` The last one, ${q}, succeeded.`, fallita: ` The last one, ${q}, failed. ${u.motivo || ''}`, fermata: ` The last one, ${q}, was stopped.`, saltata: ` The last one was skipped. ${u.motivo || ''}` }[u.esito] || '';
 }
 function paginaProgrammate() {
-  if (!stato.programma) return [testa('Copie programmate', 'Il programma per Windows le fa partire da solo. Con i soli comandi le programmi tu.'), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
-    ...[['Dai il permesso', ['Una volta sola, per ogni VPS: ', h('code', {}, 'movemybox autorizza NOME')]], ['Programma il comando', ['Con cron, oppure con l’Utilità di pianificazione: ', h('code', {}, 'movemybox salva NOME --programmata')]]].map(([t, c], i) =>
+  if (!stato.programma) return [testa('Scheduled copies', 'The Windows program starts them by itself. With the commands only, you schedule them.'), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
+    ...[['Give the permission', ['Once only, for each VPS: ', h('code', {}, 'movemybox authorize NAME')]], ['Schedule the command', ['With cron, or with Task Scheduler: ', h('code', {}, 'movemybox save NAME --scheduled')]]].map(([t, c], i) =>
       h('li', {}, h('span.segno', {}, String(i + 1)), h('h3', {}, t), h('.corpo', {}, h('p', {}, ...c))))))];
   const p = stato.programmate || {}, macchina = sceltaMacchina(() => mostra(), p.macchina);
-  const ogni = pillole('ogni', 'Ogni quanto', [['settimana', 'Ogni settimana'], ['giorno', 'Ogni giorno']], p.ogni || 'settimana', () => mostra());
-  const giorno = pillole('giorno', 'Giorno', GIORNI.map((g, i) => [i, g[0].toUpperCase() + g.slice(1)]), p.giorno ?? 6);
+  const ogni = pillole('ogni', 'How often', [['settimana', 'Every week'], ['giorno', 'Every day']], p.ogni || 'settimana', () => mostra());
+  const giorno = pillole('giorno', 'Day', GIORNI.map((g, i) => [i, g]), p.giorno ?? 6);
   const ora = h('input', { type: 'text', id: 'ora', inputmode: 'numeric', value: p.ora || '13:00', maxlength: 5, autocomplete: 'off', 'aria-describedby': 'ora-aiuto', oninput: () => mostra() });
-  const recupera = pillole('recupera', 'Se il PC è spento', [['no', 'Saltala'], ['si', 'Falla appena si accende']], p.recupera ? 'si' : 'no');
-  const campoGiorno = campo('Che giorno?', giorno), permesso = h('div'), via = invio(p.attive ? 'Salva' : 'Attiva');
+  const recupera = pillole('recupera', 'If the PC is off', [['no', 'Skip it'], ['si', 'Do it as soon as it is on']], p.recupera ? 'si' : 'no');
+  const campoGiorno = campo('Which day?', giorno), permesso = h('div'), via = invio(p.attive ? 'Save' : 'Turn on');
   const oraScritta = () => { const t = ora.value.trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); return t && +t[1] < 24 && +(t[2] || 0) < 60 ? `${t[1].padStart(2, '0')}:${t[2] || '00'}` : null; };
   function mostra() {
     campoGiorno.hidden = sceltoIn(ogni, 'ogni') !== 'settimana'; via.disabled = !oraScritta() || !macchina.valore();
     const gia = p.autorizzata && macchina.valore() === p.macchina;
-    permesso.replaceChildren(avviso('', gia ? 'La VPS ha già dato il permesso: la password non serve più.' : 'La prima volta la VPS chiede la tua password. Dà il permesso a un solo comando, quello che fa la copia: la password non viene salvata.'));
+    permesso.replaceChildren(avviso('', gia ? 'The VPS has already given the permission: the password is no longer needed.' : 'The first time, the VPS asks for your password. It allows a single command, the one that makes the copy: the password is not saved.'));
   }
   mostra();
-  return [testa('Copie programmate', 'All’ora scelta, se questo PC è acceso, la copia parte da sola in una finestra ridotta. Non accende e non sveglia il PC.'),
+  return [testa('Scheduled copies', 'At the chosen time, if this PC is on, the copy starts by itself in a minimised window. It does not turn the PC on or wake it up.'),
     modulo(() => programma({ attive: true, macchina: macchina.valore(), ogni: sceltoIn(ogni, 'ogni'), giorno: +sceltoIn(giorno, 'giorno'), ora: oraScritta(), recupera: sceltoIn(recupera, 'recupera') === 'si' }),
-      macchina.campo, campo('Ogni quanto?', ogni), campoGiorno,
-      h('.campo', {}, h('label.nome', { for: 'ora' }, 'A che ora?'), ora, h('p.aiuto', { id: 'ora-aiuto' }, 'I siti si fermano per qualche minuto, come in ogni copia. Scegli un’ora tranquilla, lontana dai backup che la VPS fa già da sola.')),
-      campo('Se a quell’ora il PC è spento?', recupera), permesso,
-      h('.tasti', {}, via, p.attive ? tasto('Disattiva', () => programma({ attive: false })) : null, p.autorizzata ? tasto('Togli il permesso', togliPermesso) : null))];
+      macchina.campo, campo('How often?', ogni), campoGiorno,
+      h('.campo', {}, h('label.nome', { for: 'ora' }, 'At what time?'), ora, h('p.aiuto', { id: 'ora-aiuto' }, 'The sites stop for a few minutes, as in every copy. Choose a quiet time, away from the backups the VPS already makes by itself.')),
+      campo('If the PC is off at that time?', recupera), permesso,
+      h('.tasti', {}, via, p.attive ? tasto('Turn off', () => programma({ attive: false })) : null, p.autorizzata ? tasto('Remove the permission', togliPermesso) : null))];
 }
 async function programma(dati) {
   try {
@@ -319,107 +319,115 @@ async function programma(dati) {
   } catch (e) { mostraErrore(e); }
 }
 async function togliPermesso() {
-  if (await chiedi({ titolo: 'Togliere il permesso?', testo: 'Le copie programmate si spengono e la VPS torna a chiedere la password. Le copie già fatte restano.', si: 'Togli' })) avvia({ azione: 'revoca', macchina: stato.programmate.macchina });
+  if (await chiedi({ titolo: 'Remove the permission?', testo: 'Scheduled copies are turned off and the VPS asks for the password again. The copies already made stay.', si: 'Remove' })) avvia({ azione: 'revoca', macchina: stato.programmate.macchina });
 }
 
 /* ---------- trasloco guidato ---------- */
-const PASSI_TRASLOCO = { prepara: 'Prepara la VPS nuova', copia: 'Copia finale', ripristina: 'Ripristina sulla nuova', accendi: 'Accendi la nuova', verifica: 'Verifica', dns: 'Sposta i domini', fine: 'Ultime cose', sicuro: 'Metti al sicuro la copia', disdici: 'Disdici la VPS' };
-const MODI = { nuova: { titolo: 'Trasloco su una VPS nuova', passi: ['prepara', 'copia', 'ripristina', 'accendi', 'verifica', 'dns', 'fine'] }, pausa: { titolo: 'VPS in pausa', passi: ['copia', 'sicuro', 'disdici'] }, riprendi: { titolo: 'Ripresa dalla copia', passi: ['prepara', 'ripristina', 'accendi', 'verifica', 'dns', 'fine'] } };
+const PASSI_TRASLOCO = { prepara: 'Prepare the new VPS', copia: 'Final copy', ripristina: 'Restore on the new one', accendi: 'Start the new one', verifica: 'Verify', dns: 'Move the domains', fine: 'Last things', sicuro: 'Keep the copy safe', disdici: 'Cancel the VPS' };
+const MODI = { nuova: { titolo: 'Move to a new VPS', passi: ['prepara', 'copia', 'ripristina', 'accendi', 'verifica', 'dns', 'fine'] }, pausa: { titolo: 'VPS on pause', passi: ['copia', 'sicuro', 'disdici'] }, riprendi: { titolo: 'Resuming from the copy', passi: ['prepara', 'ripristina', 'accendi', 'verifica', 'dns', 'fine'] } };
 async function trasloca(dati) {
   try { await chiama('trasloco', dati); stato = await chiama('stato'); disegna(); } catch (e) { mostraErrore(e); }
 }
 function paginaTrasloco() {
   const t = stato.trasloco, copia = buona();
-  if (!copia) return senzaCopia('Trasloco guidato');
+  if (!copia) return senzaCopia('Guided move');
   if (!t) {
     const porta = (modo, titolo, testo) => h('button.porta', { type: 'button', onclick: () => trasloca({ modo }) }, h('div', {}, h('h3', {}, titolo), h('p', {}, testo)), icona('avanti'));
-    return [testa('Trasloco guidato', 'Un passo alla volta, con i controlli in mezzo. Puoi chiudere e riprendere quando vuoi: MoveMyBox ricorda dove eri.'), h('.foglio.righe', {},
-      porta('nuova', 'Passare adesso a una VPS nuova', 'Hai già comprato quella nuova. La vecchia si ferma, la nuova prende il suo posto.'),
-      porta('pausa', 'Mettere in pausa la VPS', 'Fai l’ultima copia e smetti di pagarla. I siti restano spenti finché non la riprendi.'),
-      porta('riprendi', 'Riprendere una VPS in pausa', 'Rimetti l’ultima copia su una VPS nuova, anche mesi dopo.'))];
+    return [testa('Guided move', 'One step at a time, with checks in between. You can close it and pick it up whenever you want: MoveMyBox remembers where you were.'), h('.foglio.righe', {},
+      porta('nuova', 'Move to a new VPS now', 'You have already bought the new one. The old one stops, the new one takes its place.'),
+      porta('pausa', 'Pause the VPS', 'Make the last copy and stop paying for it. The sites stay off until you resume it.'),
+      porta('riprendi', 'Resume a paused VPS', 'Put the last copy on a new VPS, even months later.'))];
   }
   const { titolo, passi } = MODI[t.modo], ora = passi.indexOf(t.passo);
-  const esci = tasto(t.passo === passi.at(-1) ? 'Ho finito' : 'Lascia perdere', async () => {
+  const esci = tasto(t.passo === passi.at(-1) ? 'I’m done' : 'Give up', async () => {
     if (t.passo === passi.at(-1)) { await trasloca({ finito: true }); location.hash = ''; return; }
-    if (await chiedi({ titolo: 'Abbandonare il trasloco guidato?', testo: t.spenta ? 'MoveMyBox dimentica a che punto eri. La VPS di partenza resta spenta: per riaccenderla usa «Torna alla vecchia».' : 'MoveMyBox dimentica a che punto eri. Le VPS e le copie restano come sono.', si: 'Abbandona', pericolo: true })) trasloca({ finito: true });
+    if (await chiedi({ titolo: 'Abandon the guided move?', testo: t.spenta ? 'MoveMyBox forgets where you were. The original VPS stays off: to start it again use “Go back to the old one”.' : 'MoveMyBox forgets where you were. The VPSs and the copies stay as they are.', si: 'Abandon', pericolo: true })) trasloca({ finito: true });
   }, t.passo === passi.at(-1) ? 'primo' : '');
-  return [testa(titolo, t.nuova ? `${t.vecchia && t.modo === 'nuova' ? `Da ${t.vecchia} a` : 'Verso'} ${t.nuova}.` : 'Un passo alla volta. Puoi chiudere e riprendere quando vuoi.'),
+  return [testa(titolo, t.nuova ? `${t.vecchia && t.modo === 'nuova' ? `From ${t.vecchia} to` : 'To'} ${t.nuova}.` : 'One step at a time. You can close it and pick it up whenever you want.'),
     h('section.foglio.imbottito', {}, h('ol.passi', {}, ...passi.map((passo, i) => h('li.' + (i < ora ? 'fatto' : i === ora ? 'ora' : 'attesa'), i === ora ? { 'aria-current': 'step' } : {},
       h('span.segno', {}, i < ora ? icona('fatto') : i === ora ? '' : String(i + 1)), h('h3', {}, PASSI_TRASLOCO[passo]), i === ora ? h('.corpo.modulo', {}, ...FAI[passo](t, copia)) : null)))),
-    h('.tasti', {}, ora > 0 ? tasto('Passo precedente', () => trasloca({ passo: passi[ora - 1] })) : null, t.spenta && t.vecchia ? tasto('Torna alla vecchia', () => tornaIndietro(t)) : null, esci)];
+    h('.tasti', {}, ora > 0 ? tasto('Previous step', () => trasloca({ passo: passi[ora - 1] })) : null, t.spenta && t.vecchia ? tasto('Go back to the old one', () => tornaIndietro(t)) : null, esci)];
 }
 async function tornaIndietro(t) {
-  if (await chiedi({ titolo: `Riaccendere ${t.vecchia}?`, testo: 'Riparte com’era al momento della copia finale. Ciò che nel frattempo le app hanno scritto sulla nuova lì non c’è. Prima spegni la nuova, se è accesa: due insieme farebbero le cose due volte.', si: 'Riaccendi la vecchia', pericolo: true })) avvia({ azione: 'accendi', macchina: t.vecchia, indirizzo: t.da, trasloco: 'indietro' });
+  if (await chiedi({ titolo: `Start ${t.vecchia} again?`, testo: 'It starts as it was at the time of the final copy. What the apps have written on the new one since then is not there. Turn the new one off first, if it is on: two at once would do everything twice.', si: 'Start the old one again', pericolo: true })) avvia({ azione: 'accendi', macchina: t.vecchia, indirizzo: t.da, trasloco: 'indietro' });
 }
 const vaiAvanti = (testo, passo, classe = '') => tasto(testo, () => trasloca({ passo }), classe);
 const dopoDi = t => MODI[t.modo].passi[MODI[t.modo].passi.indexOf(t.passo) + 1];
 const FAI = { // cosa si vede e cosa si può fare a ogni passo
   prepara(t, copia) {
-    const ricetta = h('p', {}, 'Dal pannello Contabo installa la stessa versione di Ubuntu della copia.');
-    scheda(copia.codice).then(s => ricetta.replaceChildren('Dal pannello Contabo installa ', h('b', {}, s.sistema), `, su un disco di almeno ${Math.ceil((+s.root_usati + 2147483648) / 1e9)} GB, e aspetta che si avvii una volta.`), () => {});
-    const ip = h('input', { type: 'text', id: 'indirizzo', value: t.nuova || '', placeholder: 'per esempio 203.0.113.7', autocomplete: 'off', spellcheck: 'false' });
-    return [h('ul.elenco', {}, ...[ricetta, h('p', {}, 'Poi avviala nel Rescue System, scegliendo una password.'), h('p', {}, 'Dal pannello dei tuoi domini abbassa il TTL a 300 secondi: quando li sposterai, il cambio si vedrà in pochi minuti.')].map(x => h('li', {}, icona('avanti'), x))),
+    const ricetta = h('p', {}, 'From the Contabo panel, install the same version of Ubuntu as the copy.');
+    scheda(copia.codice).then(s => ricetta.replaceChildren('From the Contabo panel, install ', h('b', {}, s.sistema), `, on a disk of at least ${Math.ceil((+s.root_usati + 2147483648) / 1e9)} GB, and wait for it to boot once.`), () => {});
+    const ip = h('input', { type: 'text', id: 'indirizzo', value: t.nuova || '', placeholder: 'for example 203.0.113.7', autocomplete: 'off', spellcheck: 'false' });
+    return [h('ul.elenco', {}, ...[ricetta, h('p', {}, 'Then boot it into the Rescue System, choosing a password.'), h('p', {}, 'In your domains’ panel, lower the TTL to 300 seconds: when you move them, the change will show within minutes.')].map(x => h('li', {}, icona('avanti'), x))),
       h('form.campo', { onsubmit: async e => { e.preventDefault(); try { await chiama('trasloco', { nuova: ip.value.trim() }); avvia({ azione: 'ripristina', macchina: ip.value.trim(), copia: copia.codice, controllo: true, trasloco: 'prepara' }); } catch (x) { mostraErrore(x); } } },
-        h('label.nome', { for: 'indirizzo' }, 'Indirizzo della VPS nuova'), ip, h('p.aiuto', {}, 'Il controllo guarda se la macchina va bene, senza cambiare nulla. La vecchia resta accesa.'), h('.tasti', {}, invio('Controlla la macchina')))];
+        h('label.nome', { for: 'indirizzo' }, 'Address of the new VPS'), ip, h('p.aiuto', {}, 'The check looks at whether the machine is suitable, without changing anything. The old one stays on.'), h('.tasti', {}, invio('Check the machine')))];
   },
   copia(t) {
     const macchina = sceltaMacchina(() => {}, t.vecchia);
-    return [h('p', {}, t.modo === 'pausa' ? 'Copia tutto, ferma i siti e li lascia spenti. Se la copia non riesce, o se questo PC si spegne a metà, la VPS li riaccende da sola.' : 'Copia tutto, ferma i siti della VPS di partenza e li lascia spenti, così nessuno scrive più su quella. Se la copia non riesce, o se questo PC si spegne a metà, li riaccende da sola.'),
-      avviso('ambra', t.modo === 'pausa' ? 'Da qui i siti restano irraggiungibili finché non riprendi la VPS.' : 'Da qui i siti restano irraggiungibili finché la nuova non è accesa: metti in conto un paio d’ore.'),
-      h('form.campo', { onsubmit: async e => { e.preventDefault(); try { await chiama('trasloco', { vecchia: macchina.valore() }); avvia({ azione: 'salva', macchina: macchina.valore(), lascia_spenta: true, trasloco: 'copia' }); } catch (x) { mostraErrore(x); } } }, macchina.campo, h('.tasti', {}, invio('Fai la copia finale')))];
+    return [h('p', {}, t.modo === 'pausa' ? 'Copies everything, stops the sites and leaves them off. If the copy fails, or if this PC goes off halfway, the VPS starts them again by itself.' : 'Copies everything, stops the sites of the original VPS and leaves them off, so that nobody writes there any more. If the copy fails, or if this PC goes off halfway, it starts them again by itself.'),
+      avviso('ambra', t.modo === 'pausa' ? 'From here on the sites are unreachable until you resume the VPS.' : 'From here on the sites are unreachable until the new one is started: allow a couple of hours.'),
+      h('form.campo', { onsubmit: async e => { e.preventDefault(); try { await chiama('trasloco', { vecchia: macchina.valore() }); avvia({ azione: 'salva', macchina: macchina.valore(), lascia_spenta: true, trasloco: 'copia' }); } catch (x) { mostraErrore(x); } } }, macchina.campo, h('.tasti', {}, invio('Make the final copy')))];
   },
-  ripristina: (t, copia) => [h('p', {}, `Riscrive ${t.nuova} con la copia di ${quando(copia.quando)}. Prima di cancellare il disco te lo mostra e chiede conferma.`), h('.tasti', {}, tasto('Ripristina', () => avvia({ azione: 'ripristina', macchina: t.nuova, copia: copia.codice, trasloco: 'ripristina' }), 'primo'))],
+  ripristina: (t, copia) => [h('p', {}, `Rewrites ${t.nuova} with the copy from ${quando(copia.quando)}. Before erasing the disk it shows it to you and asks for confirmation.`), h('.tasti', {}, tasto('Restore', () => avvia({ azione: 'ripristina', macchina: t.nuova, copia: copia.codice, trasloco: 'ripristina' }), 'primo'))],
   accendi(t) {
-    const pronta = spunta('L’ho riavviata normalmente', 'Dal pannello Contabo, uscendo dal Rescue System. Aspetta un paio di minuti.', () => { via.disabled = !pronta.acceso(); }), nome = t.vecchia ? null : sceltaMacchina(() => {});
-    const via = tasto('Accendi i servizi', async () => { try { if (nome) await chiama('trasloco', { vecchia: nome.valore() }); avvia({ azione: 'accendi', macchina: t.vecchia || nome.valore(), indirizzo: t.nuova, trasloco: 'accendi' }); } catch (x) { mostraErrore(x); } }, 'primo', { disabled: true });
-    return [h('p', {}, 'La VPS ripristinata ha le stesse chiavi e password di quella di partenza: MoveMyBox controlla che sia proprio lei.'), nome && h('p.aiuto', {}, 'Scegli la VPS com’era prima della pausa.'), nome?.campo, pronta.riga, h('.tasti', {}, via)].filter(Boolean);
+    const pronta = spunta('I rebooted it normally', 'From the Contabo panel, leaving the Rescue System. Wait a couple of minutes.', () => { via.disabled = !pronta.acceso(); }), nome = t.vecchia ? null : sceltaMacchina(() => {});
+    const via = tasto('Start the services', async () => { try { if (nome) await chiama('trasloco', { vecchia: nome.valore() }); avvia({ azione: 'accendi', macchina: t.vecchia || nome.valore(), indirizzo: t.nuova, trasloco: 'accendi' }); } catch (x) { mostraErrore(x); } }, 'primo', { disabled: true });
+    return [h('p', {}, 'The restored VPS has the same keys and passwords as the original: MoveMyBox checks that it really is that one.'), nome && h('p.aiuto', {}, 'Choose the VPS as it was before the pause.'), nome?.campo, pronta.riga, h('.tasti', {}, via)].filter(Boolean);
   },
-  verifica: (t, copia) => [h('p', {}, `Confronta ${t.nuova} con la copia: programmi, container, database e siti. Legge soltanto.`), h('.tasti', {}, tasto('Verifica', () => avvia({ azione: 'verifica', macchina: t.vecchia, indirizzo: t.nuova, copia: copia.codice, trasloco: 'verifica' }), 'primo'))],
+  verifica: (t, copia) => [h('p', {}, `Compares ${t.nuova} with the copy: packages, containers, databases and sites. It only reads.`), h('.tasti', {}, tasto('Verify', () => avvia({ azione: 'verifica', macchina: t.vecchia, indirizzo: t.nuova, copia: copia.codice, trasloco: 'verifica' }), 'primo'))],
   dns(t, copia) {
-    const elenco = h('ul.elenco'), riassunto = h('p'), via = vaiAvanti('Continua', 'fine');
+    const elenco = h('ul.elenco'), riassunto = h('p'), via = vaiAvanti('Continue', 'fine');
     const guarda = async () => {
-      riassunto.textContent = 'Controllo dove portano i domini.';
+      riassunto.textContent = 'Checking where the domains point.';
       try {
         const v = await chiama(`dns?copia=${copia.codice}&nuova=${encodeURIComponent(t.nuova)}`), fatti = v.filter(x => x.dove === 'nuova').length;
-        riassunto.textContent = !v.length ? 'Nella copia non ho trovato domini.' : fatti === v.length ? 'Tutti i domini portano già alla VPS nuova.' : `${fatti} su ${v.length} portano già alla VPS nuova. Questo PC può ricordare per un po’ l’indirizzo vecchio.`;
+        riassunto.textContent = !v.length ? 'No domains were found in the copy.' : fatti === v.length ? 'All the domains already point to the new VPS.' : `${fatti} of ${v.length} already point to the new VPS. This PC may remember the old address for a while.`;
         via.classList.toggle('primo', fatti === v.length);
-        elenco.replaceChildren(...v.map(x => h('li' + (x.dove === 'nuova' ? '' : '.nota'), {}, icona(x.dove === 'nuova' ? 'fatto' : 'nota'), h('div', {}, x.sito, h('small', {}, { nuova: 'porta alla nuova', vecchia: 'porta ancora alla vecchia', altrove: `porta a ${x.ip.join(', ')}`, nessuno: 'non porta da nessuna parte' }[x.dove])))));
+        elenco.replaceChildren(...v.map(x => h('li' + (x.dove === 'nuova' ? '' : '.nota'), {}, icona(x.dove === 'nuova' ? 'fatto' : 'nota'), h('div', {}, x.sito, h('small', {}, { nuova: 'points to the new one', vecchia: 'still points to the old one', altrove: `points to ${x.ip.join(', ')}`, nessuno: 'points nowhere' }[x.dove])))));
       } catch (e) { riassunto.textContent = e.message; }
     };
     guarda();
-    return [h('p', {}, 'Dal pannello dove hai i domini cambia l’indirizzo in ', h('b', {}, t.nuova), '. MoveMyBox non tocca i domini: qui controlla solo dove portano.'), riassunto, elenco, h('.tasti', {}, via, tasto('Ricontrolla', guarda))];
+    return [h('p', {}, 'In the panel where you keep your domains, change the address to ', h('b', {}, t.nuova), '. MoveMyBox does not touch the domains: here it only checks where they point.'), riassunto, elenco, h('.tasti', {}, via, tasto('Check again', guarda))];
   },
-  fine: t => [h('ul.elenco', {}, ...[h('p', {}, 'In ', h('code', {}, stato.config), ' cambia HostName in ', h('b', {}, t.nuova), ', così da ora in poi le copie si fanno da quella nuova.'),
-    h('p', {}, t.modo === 'nuova' ? 'Tieni la vecchia spenta ancora qualche giorno, poi disdicila: finché c’è, puoi tornare indietro.' : 'Prova i siti con calma: la copia da cui sei ripartito resta sul PC.'), h('p', {}, 'Fai una copia della VPS nuova appena puoi.')].map(x => h('li', {}, icona('avanti'), x))), h('.tasti', {}, apriFile('config', 'Apri il file'))],
-  sicuro: t => [h('p', {}, 'Dopo la disdetta questa copia è l’unica cosa che resta della VPS. Prima di andare avanti:'), h('ul.elenco', {}, ...[h('p', {}, 'Metti la chiave nel gestore di password. È nel file ', h('code', {}, stato.chiave.percorso), '.'), h('p', {}, 'Copia ', h('code', {}, stato.cartella), ' anche su un altro disco, per esempio uno esterno.')].map(x => h('li', {}, icona('avanti'), x))),
-    h('.tasti', {}, vaiAvanti('Fatto, continua', dopoDi(t), 'primo'), apriFile('chiave', 'Apri la chiave'), apriFile('copie', 'Apri le copie'))],
-  disdici: t => [h('p', {}, `Ora puoi disdire ${t.vecchia || 'la VPS'} dal pannello Contabo. Quando la vorrai di nuovo, compra una VPS e scegli qui «Riprendere una VPS in pausa».`)],
+  fine: t => [h('ul.elenco', {}, ...[h('p', {}, 'In ', h('code', {}, stato.config), ' change HostName to ', h('b', {}, t.nuova), ', so that from now on the copies are made from the new one.'),
+    h('p', {}, t.modo === 'nuova' ? 'Keep the old one off for a few more days, then cancel it: as long as it exists, you can go back.' : 'Try the sites at your own pace: the copy you started from stays on the PC.'), h('p', {}, 'Make a copy of the new VPS as soon as you can.')].map(x => h('li', {}, icona('avanti'), x))), h('.tasti', {}, apriFile('config', 'Open the file'))],
+  sicuro: t => [h('p', {}, 'Once cancelled, this copy is all that is left of the VPS. Before going on:'), h('ul.elenco', {}, ...[h('p', {}, 'Put the key in your password manager. It is in the file ', h('code', {}, stato.chiave.percorso), '.'), h('p', {}, 'Copy ', h('code', {}, stato.cartella), ' to another drive too, for example an external one.')].map(x => h('li', {}, icona('avanti'), x))),
+    h('.tasti', {}, vaiAvanti('Done, continue', dopoDi(t), 'primo'), apriFile('chiave', 'Open the key'), apriFile('copie', 'Open the copies'))],
+  disdici: t => [h('p', {}, `You can now cancel ${t.vecchia || 'the VPS'} from the Contabo panel. When you want it again, buy a VPS and choose “Resume a paused VPS” here.`)],
 };
 
 const lette = {};
 const scheda = codice => lette[codice] ??= chiama('scheda?copia=' + codice).catch(e => { delete lette[codice]; throw e; });
 
 /* ---------- il lavoro in corso ---------- */
+// Ciò che scrive salva.sh. Le VPS autorizzate con una versione fino alla 0.2.0 hanno ancora lo script
+// italiano, e le copie programmate usano quello: finché non si ridà il permesso servono tutte e due.
+const DICE = {
+  caldo: /^(Copying with the services running|Copia a servizi accesi)/, inventario: /^(Inventory before|Inventario prima)/,
+  fermo: /^(Stopping the services|Fermo i servizi)$/, riaccesi: /^(Services running again|Servizi riaccesi)$/, spentiPer: /^(Services were off for|Servizi spenti per) \d+/,
+  container: /^(Containers running again|Container di nuovo su): /, finale: /^(Final copy done|Copia finale riuscita)/, fallita: /^(The final copy FAILED|La copia finale NON è riuscita)/,
+  interrotta: /: (stopping the final copy|interrompo la copia finale)/, tieneSpenti: /MoveMyBox (is keeping the services|tiene spenti i servizi)/, attenzione: /^(WARNING: |ATTENZIONE, )/,
+};
 const LAVORI = {
-  salva: { titolo: 'Salvataggio in corso', da: m => ['vps', m], a: () => ['pc', 'Questo PC'], passi: [
-    ['Collegamento alla VPS', null, 2], ['Copia con i siti accesi', /^Copia a servizi accesi/, 60], ['Inventario della VPS', /^Inventario prima/, 3],
-    ['Copia finale con i siti fermi', /^Fermo i servizi/, 12], ['Siti di nuovo accesi', /^Servizi riaccesi/, 5], ['Rilettura della copia sul PC', /^Rileggo la copia/, 18]] },
-  ripristina: { titolo: 'Ripristino in corso', da: () => ['pc', 'Questo PC'], a: m => ['vps', m], passi: [
-    ['Collegamento alla VPS nuova', null, 2], ['Controllo della macchina', /^Controllo la macchina/, 2], ['Preparazione del disco', /^Preparo il disco/, 3],
-    ['Copia dei file', /^Rimetto i file/, 65], ['Rilettura di ogni file', /^verifying files/, 20], ['Adattamento alla macchina nuova', /^Adatto il sistema/, 4], ['Avvio dal disco', /^Rendo avviabile/, 4]] },
-  accendi: { titolo: 'Accensione in corso', vps: true, passi: [['Collegamento e avvio dei servizi', null, 30], ['Attesa dei container', /^Aspetto che i container/, 70]] },
-  verifica: { titolo: 'Verifica in corso', vps: true, passi: [['Collegamento e inventario', null, 80], ['Confronto con la copia', /^Confronto con la copia/, 20]] },
-  sposta: { titolo: 'Spostamento in corso', passi: [['Copia nella cartella nuova', null, 70], ['Rilettura di tutte le copie', /^Rileggo le copie/, 30]] },
-  autorizza: { titolo: 'Permesso per le copie programmate', vps: true, passi: [['Collegamento e permesso', null, 100]] },
-  revoca: { titolo: 'Tolgo il permesso', vps: true, passi: [['Collegamento alla VPS', null, 100]] },
-  controlla: { titolo: 'Controllo in corso', passi: [['Lettura e controllo', null, 100]] },
-  prepara: { titolo: 'Preparazione in corso', passi: [['Strumenti e chiave', null, 100]] },
+  salva: { titolo: 'Saving', da: m => ['vps', m], a: () => ['pc', 'This PC'], passi: [
+    ['Connecting to the VPS', null, 2], ['Copy with the sites up', DICE.caldo, 60], ['Inventory of the VPS', DICE.inventario, 3],
+    ['Final copy with the sites stopped', DICE.fermo, 12], ['Sites up again', DICE.riaccesi, 5], ['Reading the copy back on the PC', /^Reading the copy back/, 18]] },
+  ripristina: { titolo: 'Restoring', da: () => ['pc', 'This PC'], a: m => ['vps', m], passi: [
+    ['Connecting to the new VPS', null, 2], ['Checking the machine', /^Checking the new machine/, 2], ['Preparing the disk', /^Preparing disk/, 3],
+    ['Copying the files', /^Putting the files back/, 65], ['Reading every file back', /^verifying files/, 20], ['Adapting to the new machine', /^Adapting the system/, 4], ['Making the disk bootable', /^Making the disk bootable/, 4]] },
+  accendi: { titolo: 'Starting', vps: true, passi: [['Connecting and starting the services', null, 30], ['Waiting for the containers', /^Waiting for the containers/, 70]] },
+  verifica: { titolo: 'Verifying', vps: true, passi: [['Connecting and taking the inventory', null, 80], ['Comparing with the copy', /^Comparing with copy/, 20]] },
+  sposta: { titolo: 'Moving the copies', passi: [['Copying to the new folder', null, 70], ['Reading all the copies back', /^Reading the copies back/, 30]] },
+  autorizza: { titolo: 'Permission for scheduled copies', vps: true, passi: [['Connecting and giving the permission', null, 100]] },
+  revoca: { titolo: 'Removing the permission', vps: true, passi: [['Connecting to the VPS', null, 100]] },
+  controlla: { titolo: 'Checking', passi: [['Reading and checking', null, 100]] },
+  prepara: { titolo: 'Setting up', passi: [['Tools and key', null, 100]] },
 };
 // Le varianti dello stesso lavoro: il controllo si ferma prima, il trasloco lascia i siti spenti.
 function tracciaDi(l) {
   const passi = LAVORI[l.azione].passi;
   if (l.solo_caldo || l.controllo) return passi.slice(0, 2);
-  if (l.lascia_spenta) return [...passi.slice(0, 4), passi[5], ['VPS di partenza lasciata spenta', /^VPS di partenza lasciata spenta/, 2]];
+  if (l.lascia_spenta) return [...passi.slice(0, 4), passi[5], ['Original VPS left off', /^Original VPS left off/, 2]];
   return passi;
 }
 const trova = modello => lavoro.righe.find(r => modello.test(r.testo));
@@ -435,10 +443,10 @@ function leggiPassi() {
     p.saltato = p.classe === 'fatto' && !p.da;
   });
   // Copia finale fallita ma siti riaccesi: la croce va sulla copia, non sui siti.
-  if (trova(/^La copia finale NON è riuscita/) && passi[4]?.classe === 'rotto' && !lavoro.lascia_spenta) { passi[3].classe = 'rotto'; passi[4].classe = 'fatto'; }
+  if (trova(DICE.fallita) && passi[4]?.classe === 'rotto' && !lavoro.lascia_spenta) { passi[3].classe = 'rotto'; passi[4].classe = 'fatto'; }
   return { passi, attuale };
 }
-const riuscito = () => lavoro.codice === 0 || (lavoro.azione === 'verifica' && !!trova(/^Da guardare: \d/));
+const riuscito = () => lavoro.codice === 0 || (lavoro.azione === 'verifica' && !!trova(/^To look at: \d/));
 const adesso = () => Date.now() / 1000 + scarto;
 let scarto = 0;
 
@@ -446,34 +454,34 @@ function paginaLavoro() {
   const def = LAVORI[lavoro.azione], parti = {};
   if (def.da) parti.viaggio = viaggio(def.da(lavoro.macchina), def.a(lavoro.macchina), true);
   parti.titolo = h('h1'); parti.sotto = h('p.guida'); parti.siti = h('div'); parti.domanda = h('div'); parti.esito = h('div.gruppo');
-  parti.passi = h('ol.passi'); parti.registro = h('pre.registro', { tabindex: 0, 'aria-label': 'Dettagli tecnici' }); parti.fondo = h('.tasti');
+  parti.passi = h('ol.passi'); parti.registro = h('pre.registro', { tabindex: 0, 'aria-label': 'Technical details' }); parti.fondo = h('.tasti');
   parti.scritte = 0; parti.chiesta = null; parti.finita = false; vista = parti;
   parti.riquadro = h('section.foglio.imbottito', {}, parti.passi);
   return [h('section.apertura', {}, parti.viaggio, h('.titolone', {}, parti.titolo, parti.sotto)), parti.siti, parti.domanda, parti.esito, parti.riquadro,
-    h('details', {}, h('summary', {}, icona('avanti'), 'Dettagli tecnici'), parti.registro), parti.fondo];
+    h('details', {}, h('summary', {}, icona('avanti'), 'Technical details'), parti.registro), parti.fondo];
 }
 
 function aggiornaLavoro() {
   const p = vista, def = LAVORI[lavoro.azione], { passi, attuale } = leggiPassi(), av = lavoro.avanzamento, chi = def.da ? '' : lavoro.macchina;
   // Il titolo e la scatola
-  p.titolo.textContent = lavoro.fine ? titoloFinale() : lavoro.controllo ? 'Controllo della VPS nuova' : lavoro.programmata ? 'Copia programmata in corso' : lavoro.lascia_spenta ? 'Copia finale in corso' : def.titolo;
-  p.sotto.textContent = lavoro.fine ? `${chi ? chi + ', durata' : 'Durata'} ${durata(lavoro.fine - lavoro.inizio)}.` : lavoro.fermato ? 'Mi sto fermando e rimetto tutto a posto.'
-    : `${chi ? chi + ', in' : 'In'} corso da ${durata(adesso() - lavoro.inizio)}. ${stato.programma ? 'Puoi ridurre la finestra: il PC resta sveglio finché non finisce.' : 'Puoi chiudere questa pagina, ma non la finestra del terminale.'}`;
+  p.titolo.textContent = lavoro.fine ? titoloFinale() : lavoro.controllo ? 'Checking the new VPS' : lavoro.programmata ? 'Scheduled copy in progress' : lavoro.lascia_spenta ? 'Final copy in progress' : def.titolo;
+  p.sotto.textContent = lavoro.fine ? `${chi ? chi + ', took' : 'Took'} ${durata(lavoro.fine - lavoro.inizio)}.` : lavoro.fermato ? 'Stopping and putting everything back in order.'
+    : `${chi ? chi + ', running' : 'Running'} for ${durata(adesso() - lavoro.inizio)}. ${stato.programma ? 'You can minimise the window: the PC stays awake until it finishes.' : 'You can close this page, but not the terminal window.'}`;
   const quota = Math.min(1, (av?.percento || 0) / 100), totale = passi.reduce((s, x) => s + x.peso, 0);
   const dove = lavoro.fine && riuscito() ? 1 : (passi.slice(0, attuale).reduce((s, x) => s + x.peso, 0) + passi[attuale].peso * quota) / totale;
   p.viaggio?.style.setProperty('--dove', dove); p.viaggio?.classList.toggle('in-corso', !lavoro.fine && !lavoro.domanda);
-  document.title = lavoro.fine ? `${titoloFinale()} | MoveMyBox` : lavoro.domanda ? 'Serve una risposta | MoveMyBox' : `${Math.round(dove * 100)}% ${def.titolo}`;
+  document.title = lavoro.fine ? `${titoloFinale()} | MoveMyBox` : lavoro.domanda ? 'An answer is needed | MoveMyBox' : `${Math.round(dove * 100)}% ${def.titolo}`;
 
   // I siti sono su o giù?
-  const giu = lavoro.azione === 'salva' && ultima(/^Fermo i servizi$/), su = ultima(/^Servizi riaccesi$/);
-  cambia(p.siti, lavoro.azione !== 'salva' || lavoro.fine ? '' : giu && !su ? 'giu' : 'su', chi => chi === 'giu' ? avviso('ambra', h('span', { 'data-orologio': giu.ora })) : avviso('', su ? 'I siti sono di nuovo accesi.' : 'I siti sono accesi e raggiungibili.'));
+  const giu = lavoro.azione === 'salva' && ultima(DICE.fermo), su = ultima(DICE.riaccesi);
+  cambia(p.siti, lavoro.azione !== 'salva' || lavoro.fine ? '' : giu && !su ? 'giu' : 'su', chi => chi === 'giu' ? avviso('ambra', h('span', { 'data-orologio': giu.ora })) : avviso('', su ? 'The sites are up again.' : 'The sites are up and reachable.'));
   const orologio = p.siti.querySelector('[data-orologio]');
-  if (orologio) orologio.textContent = `I siti sono fermi da ${durata(adesso() - orologio.dataset.orologio)}. ${lavoro.lascia_spenta ? 'Se la copia è buona restano spenti, se qualcosa va storto ripartono da soli.' : 'Ripartono da soli appena finita la copia.'}`;
+  if (orologio) orologio.textContent = `The sites have been down for ${durata(adesso() - orologio.dataset.orologio)}. ${lavoro.lascia_spenta ? 'If the copy is good they stay off, if anything goes wrong they start again by themselves.' : 'They start again by themselves as soon as the copy is done.'}`;
 
   // I passi
   const righe = passi.map((x, i) => {
     let testo = '';
-    if (x.classe === 'ora' && av) testo = [av.percento != null && `${Math.floor(av.percento)}%`, av.totale && `${gb(av.fatti)} di ${gb(av.totale)}`, resto(av)].filter(Boolean).join(', ');
+    if (x.classe === 'ora' && av) testo = [av.percento != null && `${Math.floor(av.percento)}%`, av.totale && `${gb(av.fatti)} of ${gb(av.totale)}`, resto(av)].filter(Boolean).join(', ');
     return h('li.' + x.classe, x.classe === 'ora' ? { 'aria-current': 'step' } : {}, h('span.segno', {}, x.classe === 'fatto' ? icona('fatto') : x.classe === 'rotto' ? icona('no') : x.classe === 'attesa' ? String(i + 1) : ''),
       h('h3', {}, x.nome), h('span.durata', {}, x.da && !x.saltato ? durata((x.fine || adesso()) - x.da) : ''), testo && h('.corpo', {}, testo));
   });
@@ -484,7 +492,7 @@ function aggiornaLavoro() {
   const d = lavoro.domanda;
   if (p.chiesta !== (d?.n ?? null)) {
     p.chiesta = d?.n ?? null; p.domanda.replaceChildren(...(d ? [domanda(d)] : [])); p.domanda.hidden = !d;
-    if (d) { $('#annunci').textContent = 'Serve una risposta'; p.domanda.querySelector('input, .primo')?.focus(); p.domanda.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (d) { $('#annunci').textContent = 'An answer is needed'; p.domanda.querySelector('input, .primo')?.focus(); p.domanda.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
   // Il registro
@@ -493,7 +501,7 @@ function aggiornaLavoro() {
   if (inFondo) p.registro.scrollTop = p.registro.scrollHeight;
 
   // La fine
-  cambia(p.fondo, lavoro.fine ? 'fine' : lavoro.fermato || lavoro.domanda ? 'zitto' : 'corre', c => c === 'corre' ? tasto('Ferma', ferma) : c === 'fine' && !lavoro.trasloco && !PROSEGUI[lavoro.azione]?.() ? tasto('Torna all’inizio', chiudi, 'primo') : '');
+  cambia(p.fondo, lavoro.fine ? 'fine' : lavoro.fermato || lavoro.domanda ? 'zitto' : 'corre', c => c === 'corre' ? tasto('Stop', ferma) : c === 'fine' && !lavoro.trasloco && !PROSEGUI[lavoro.azione]?.() ? tasto('Back to home', chiudi, 'primo') : '');
   if (lavoro.fine && !p.finita) { p.finita = true; p.esito.replaceChildren(...esito()); $('#annunci').textContent = titoloFinale(); if (['verifica', 'accendi'].includes(lavoro.azione) && riuscito()) p.riquadro.hidden = true; }
   p.esito.hidden = !p.esito.children.length;
   if ($('#novita').hidden === !!lavoro.fine && nuova.stato === 'pronta') mostraNovita();
@@ -502,87 +510,87 @@ function cambia(dove, chiave, disegna) { if (dove.dataset.chiave !== chiave) { d
 function resto(av) {
   if (!av.percento || av.percento < 3 || av.percento >= 100 || av.secondi < 8) return '';
   const s = av.secondi * (100 - av.percento) / av.percento;
-  return s < 60 ? 'manca meno di un minuto' : s < 5400 ? `mancano circa ${Math.round(s / 60)} minuti` : `mancano circa ${Math.round(s / 3600)} ore`;
+  return s < 60 ? 'less than a minute left' : s < 5400 ? `about ${Math.round(s / 60)} minutes left` : `about ${Math.round(s / 3600)} hours left`;
 }
 
 function domanda(d) {
   const rispondi = testo => chiama('rispondi', { n: d.n, testo }).catch(mostraErrore);
-  const annulla = tasto('Annulla', () => chiama('ferma', {}).catch(mostraErrore));
+  const annulla = tasto('Cancel', () => chiama('ferma', {}).catch(mostraErrore));
   const carta = (titolo, testo, corpo, si, { invia, pericolo } = {}) => h('form.foglio.imbottito.domanda.entra' + (pericolo ? '.pericolosa' : ''), { onsubmit: e => { e.preventDefault(); invia(); } }, h('h2', {}, titolo), testo && h('p.guida', {}, testo), ...[corpo].flat(), h('.tasti', {}, si, annulla));
   const campo = (nome, segreta) => h('input', { type: segreta ? 'password' : 'text', 'aria-label': nome, autocomplete: 'off', spellcheck: 'false' });
 
-  if (d.tipo === 'si' && lavoro.lascia_spenta) return carta('I siti si fermeranno e resteranno spenti', 'Succede dopo la prima parte della copia. Se la copia non riesce ripartono da soli, altrimenti restano spenti finché non accendi la VPS nuova, o di nuovo questa.', [], invio('Sì, fai la copia finale', 'pericolo'), { pericolo: true, invia: () => rispondi('si') });
-  if (d.tipo === 'si') return carta('I siti si fermeranno per qualche minuto', 'Succede solo alla fine, per copiare gli ultimi cambiamenti: mai più di 20 minuti, poi ripartono da soli. Scegli un momento tranquillo.', [], invio('Sì, salva tutto'), { invia: () => rispondi('si') });
+  if (d.tipo === 'si' && lavoro.lascia_spenta) return carta('The sites will stop and stay off', 'This happens after the first part of the copy. If the copy fails they start again by themselves, otherwise they stay off until you start the new VPS, or this one again.', [], invio('Yes, make the final copy', 'pericolo'), { pericolo: true, invia: () => rispondi('yes') });
+  if (d.tipo === 'si') return carta('The sites will stop for a few minutes', 'This happens only at the end, to copy the latest changes: never more than 20 minutes, then they start again by themselves. Choose a quiet moment.', [], invio('Yes, save everything'), { invia: () => rispondi('yes') });
   if (d.tipo === 'impronta') {
     const impronta = ultima(/SHA256:/)?.testo.match(/SHA256:\S+/)?.[0].replace(/\.$/, '');
-    return carta('È la prima volta che questo PC si collega qui', `Se ${lavoro.macchina} è l’indirizzo giusto, continua: da ora in poi questa macchina sarà riconosciuta.`, impronta ? h('dl.dati', {}, h('dt', {}, 'Impronta'), h('dd', {}, h('code', {}, impronta))) : [], invio('È lei, continua'), { invia: () => rispondi('yes') });
+    return carta('This is the first time this PC connects here', `If ${lavoro.macchina} is the right address, go on: from now on this machine will be recognised.`, impronta ? h('dl.dati', {}, h('dt', {}, 'Fingerprint'), h('dd', {}, h('code', {}, impronta))) : [], invio('That’s it, continue'), { invia: () => rispondi('yes') });
   }
   if (d.tipo === 'indirizzo') {
-    const atteso = lavoro.macchina.replace(/^.*@/, ''), scritto = campo('Indirizzo della macchina nuova'), via = invio('Cancella e ripristina', 'pericolo');
+    const atteso = lavoro.macchina.replace(/^.*@/, ''), scritto = campo('Address of the new machine'), via = invio('Erase and restore', 'pericolo');
     via.disabled = true; scritto.addEventListener('input', () => { via.disabled = scritto.value.trim() !== atteso; });
-    const disco = trova(/^Disco da riscrivere: /)?.testo.match(/^Disco da riscrivere: (.+), ora contiene «(.*)»/), copia = trova(/^Copia da rimettere: /)?.testo.replace(/^Copia da rimettere: /, '');
-    return carta('Questo disco verrà cancellato', `Tutto ciò che contiene andrà perso. Per confermare scrivi qui sotto l’indirizzo ${atteso}.`,
-      [h('dl.dati', {}, ...(disco ? [h('dt', {}, 'Disco'), h('dd', {}, disco[1]), h('dt', {}, 'Ora contiene'), h('dd', {}, disco[2])] : []), h('dt', {}, 'Copia'), h('dd', {}, copia || '')), scritto], via, { pericolo: true, invia: () => { if (!via.disabled) rispondi(atteso); } });
+    const disco = trova(/^Disk to rewrite: /)?.testo.match(/^Disk to rewrite: (.+), now contains '(.*)'/), copia = trova(/^Copy to restore: /)?.testo.replace(/^Copy to restore: /, '');
+    return carta('This disk will be erased', `Everything on it will be lost. To confirm, type the address ${atteso} below.`,
+      [h('dl.dati', {}, ...(disco ? [h('dt', {}, 'Disk'), h('dd', {}, disco[1]), h('dt', {}, 'Now contains'), h('dd', {}, disco[2])] : []), h('dt', {}, 'Copy'), h('dd', {}, copia || '')), scritto], via, { pericolo: true, invia: () => { if (!via.disabled) rispondi(atteso); } });
   }
   const testi = {
-    sudo: ['Serve la password di sudo', `È la password del tuo utente su ${lavoro.macchina}. Va diretta alla VPS e qui non viene salvata.`],
-    password: lavoro.azione === 'ripristina' ? ['Serve la password del Rescue System', 'È quella che hai scelto nel pannello Contabo quando hai avviato l’emergenza. Qui non viene salvata.'] : ['Serve la password della VPS', `È quella con cui ti colleghi a ${lavoro.macchina}. Qui non viene salvata.`],
-    frase: ['Serve la frase della tua chiave SSH', 'È quella che protegge la chiave su questo PC. Qui non viene salvata.'],
-    altro: ['La macchina chiede qualcosa', d.testo],
+    sudo: ['The sudo password is needed', `It is your user’s password on ${lavoro.macchina}. It goes straight to the VPS and is not saved here.`],
+    password: lavoro.azione === 'ripristina' ? ['The Rescue System password is needed', 'It is the one you chose in the Contabo panel when you started rescue mode. It is not saved here.'] : ['The VPS password is needed', `It is the one you use to connect to ${lavoro.macchina}. It is not saved here.`],
+    frase: ['The passphrase of your SSH key is needed', 'It is the one that protects the key on this PC. It is not saved here.'],
+    altro: ['The machine is asking something', d.testo],
   }[d.tipo];
   const c = campo(testi[0], d.segreta);
-  return carta(testi[0], testi[1], [d.di_nuovo && d.segreta ? avviso('rosso', 'La password non è giusta. Riprova.') : [], c].flat(), invio('Continua'), { invia: () => { if (c.value || !d.segreta) { rispondi(c.value); c.value = ''; } } });
+  return carta(testi[0], testi[1], [d.di_nuovo && d.segreta ? avviso('rosso', 'The password is wrong. Try again.') : [], c].flat(), invio('Continue'), { invia: () => { if (c.value || !d.segreta) { rispondi(c.value); c.value = ''; } } });
 }
 
 function conseguenze() {
-  const siti = lavoro.azione === 'salva' && ultima(/^Fermo i servizi$/) && !ultima(/^Servizi riaccesi$/);
-  return { sposta: 'Le copie restano dove sono adesso. La prossima volta riprende da qui.', salva: siti ? 'Riaccendo subito i siti. La copia finale non sarà valida.' : 'Quello già scaricato resta e la prossima volta sarà più veloce.', ripristina: 'Se il disco è già stato cancellato, la VPS nuova non si avvia finché non rifai il ripristino.' }[lavoro.azione] || 'Puoi ricominciare quando vuoi.';
+  const siti = lavoro.azione === 'salva' && ultima(DICE.fermo) && !ultima(DICE.riaccesi);
+  return { sposta: 'The copies stay where they are now. Next time it picks up from here.', salva: siti ? 'The sites are started again right away. The final copy will not be valid.' : 'What is already downloaded stays, and next time it will be faster.', ripristina: 'If the disk has already been erased, the new VPS will not boot until you redo the restore.' }[lavoro.azione] || 'You can start again whenever you want.';
 }
 async function ferma() {
-  if (await chiedi({ titolo: 'Fermare tutto?', testo: conseguenze(), si: 'Ferma', no: 'Continua', pericolo: true })) chiama('ferma', {}).catch(mostraErrore);
+  if (await chiedi({ titolo: 'Stop everything?', testo: conseguenze(), si: 'Stop', no: 'Continue', pericolo: true })) chiama('ferma', {}).catch(mostraErrore);
 }
 
 /* ---------- com’è andata ---------- */
 function titoloFinale() {
-  const cose = +(ultima(/^Da guardare: \d/)?.testo.match(/\d+/)?.[0] || 0);
-  if (!riuscito()) return lavoro.fermato || trova(/ERRORE: annullato/) ? 'Fermato' : { salva: 'La copia non è riuscita', ripristina: 'Il ripristino non è riuscito', accendi: 'I servizi non si sono accesi', verifica: 'La verifica non è riuscita', sposta: 'Le copie sono rimaste dov’erano', autorizza: 'Il permesso non è stato dato', revoca: 'Il permesso è rimasto', controlla: 'Il controllo ha trovato un problema', prepara: 'La preparazione non è riuscita' }[lavoro.azione];
-  return { sposta: 'Copie spostate', autorizza: 'Copie programmate attive', revoca: 'Permesso tolto', salva: lavoro.solo_caldo ? 'Prima parte copiata' : lavoro.lascia_spenta ? 'Copia finale pronta' : 'Copia pronta', ripristina: lavoro.controllo ? 'La macchina va bene' : 'VPS ripristinata', accendi: 'Servizi accesi', verifica: cose ? (cose === 1 ? 'Una cosa da guardare' : `${cose} cose da guardare`) : 'Tutto corrisponde', controlla: 'Le copie sono integre', prepara: 'Tutto pronto' }[lavoro.azione];
+  const cose = +(ultima(/^To look at: \d/)?.testo.match(/\d+/)?.[0] || 0);
+  if (!riuscito()) return lavoro.fermato || trova(/ERROR: cancelled/) ? 'Stopped' : { salva: 'The copy failed', ripristina: 'The restore failed', accendi: 'The services did not start', verifica: 'The verification failed', sposta: 'The copies stayed where they were', autorizza: 'The permission was not given', revoca: 'The permission is still there', controlla: 'The check found a problem', prepara: 'The setup failed' }[lavoro.azione];
+  return { sposta: 'Copies moved', autorizza: 'Scheduled copies are on', revoca: 'Permission removed', salva: lavoro.solo_caldo ? 'First part copied' : lavoro.lascia_spenta ? 'Final copy ready' : 'Copy ready', ripristina: lavoro.controllo ? 'The machine is suitable' : 'VPS restored', accendi: 'Services started', verifica: cose ? (cose === 1 ? 'One thing to look at' : `${cose} things to look at`) : 'Everything matches', controlla: 'The copies are intact', prepara: 'All set' }[lavoro.azione];
 }
 // Le azioni che finiscono con un passo successivo hanno già il loro pulsante.
-const continua = () => h('.tasti', {}, tasto('Continua il trasloco', () => chiudi('trasloco'), 'primo'));
+const continua = () => h('.tasti', {}, tasto('Continue the move', () => chiudi('trasloco'), 'primo'));
 const PROSEGUI = { ripristina: () => riuscito(), accendi: () => riuscito() };
 
 function esito() {
-  const m = lavoro.macchina, attenzioni = lavoro.righe.filter(r => /^ATTENZIONE/.test(r.testo)).map(r => avviso('ambra', r.testo.replace(/^ATTENZIONE, (.)/, (_, c) => c.toUpperCase())));
-  if (!riuscito()) return [avviso(lavoro.fermato ? 'ambra' : 'rosso', perche()), ...sitiDopo(), ...attenzioni, lavoro.trasloco && h('.tasti', {}, tasto('Torna al trasloco', () => chiudi('trasloco'), 'primo'))].filter(Boolean);
-  if (lavoro.controllo) return [avviso('', 'Il disco basta e il sistema è quello giusto. Non ho cambiato nulla: la VPS di partenza è ancora accesa.'), continua()];
-  if (lavoro.trasloco === 'indietro') return [avviso('', `${m} è di nuovo accesa, com’era al momento della copia finale. Se avevi già spostato i domini, riportali al suo indirizzo.`), ...attenzioni, continua()];
-  if (lavoro.lascia_spenta) return [avviso('', 'La copia è stata riletta per intero ed è buona. I siti della VPS di partenza restano spenti, anche se si riavvia.'), ...attenzioni, lavoro.trasloco ? continua() : null].filter(Boolean);
-  if (lavoro.trasloco === 'ripristina') return [...attenzioni, avviso('', 'Tutti i file sono al loro posto e sono stati riletti. Ora si riavvia dal pannello.'), continua()];
-  if (lavoro.azione === 'sposta') return [avviso('', 'Le copie sono state rilette per intero nella cartella nuova, e da ora MoveMyBox usa quella. Quelle di prima ci sono ancora: quando vuoi liberare spazio, cancellale tu.')];
-  if (lavoro.azione === 'autorizza') return [avviso('', `${stato.programmate ? cadenza(stato.programmate) + ', se il PC è acceso. ' : ''}La VPS accetta senza password solo il comando che fa la copia.`)];
-  if (lavoro.azione === 'revoca') return [avviso('', 'Le copie programmate sono spente e sulla VPS non resta nulla.')];
+  const m = lavoro.macchina, attenzioni = lavoro.righe.filter(r => DICE.attenzione.test(r.testo)).map(r => avviso('ambra', r.testo.replace(DICE.attenzione, '').replace(/^./, c => c.toUpperCase())));
+  if (!riuscito()) return [avviso(lavoro.fermato ? 'ambra' : 'rosso', perche()), ...sitiDopo(), ...attenzioni, lavoro.trasloco && h('.tasti', {}, tasto('Back to the move', () => chiudi('trasloco'), 'primo'))].filter(Boolean);
+  if (lavoro.controllo) return [avviso('', 'The disk is big enough and the system is the right one. Nothing was changed: the original VPS is still on.'), continua()];
+  if (lavoro.trasloco === 'indietro') return [avviso('', `${m} is on again, as it was at the time of the final copy. If you had already moved the domains, point them back to its address.`), ...attenzioni, continua()];
+  if (lavoro.lascia_spenta) return [avviso('', 'The copy was read back in full and it is good. The sites of the original VPS stay off, even if it reboots.'), ...attenzioni, lavoro.trasloco ? continua() : null].filter(Boolean);
+  if (lavoro.trasloco === 'ripristina') return [...attenzioni, avviso('', 'All the files are in place and were read back. Now it has to be rebooted from the panel.'), continua()];
+  if (lavoro.azione === 'sposta') return [avviso('', 'The copies were read back in full in the new folder, and MoveMyBox uses that one from now on. The previous ones are still there: when you want to free up space, delete them yourself.')];
+  if (lavoro.azione === 'autorizza') return [avviso('', `${stato.programmate ? cadenza(stato.programmate) + ', if the PC is on. ' : ''}The VPS accepts only the command that makes the copy without a password.`)];
+  if (lavoro.azione === 'revoca') return [avviso('', 'Scheduled copies are off and nothing is left on the VPS.')];
   if (lavoro.azione === 'salva') {
-    if (lavoro.solo_caldo) return [avviso('', 'I siti non si sono mai fermati. Per avere una copia da ripristinare serve ancora il salvataggio completo, che ora sarà più breve.')];
-    const fermi = trova(/^Servizi spenti per \d+/)?.testo.match(/\d+/)[0], cont = trova(/^Container di nuovo su: /)?.testo.match(/\d+/)?.[0];
-    return [avviso('', `I siti sono rimasti fermi ${durata(fermi)}${cont ? ` e tutti i ${cont} container sono ripartiti` : ''}. La copia è stata riletta per intero ed è buona.`), ...attenzioni];
+    if (lavoro.solo_caldo) return [avviso('', 'The sites never stopped. For a copy you can restore, a full save is still needed: it will be shorter now.')];
+    const fermi = trova(DICE.spentiPer)?.testo.match(/\d+/)[0], cont = trova(DICE.container)?.testo.match(/\d+/)?.[0];
+    return [avviso('', `The sites were down for ${durata(fermi)}${cont ? ` and all ${cont} containers are running again` : ''}. The copy was read back in full and it is good.`), ...attenzioni];
   }
-  if (lavoro.azione === 'prepara') return trova(/^Ho creato la chiave/) ? [avviso('ambra', 'Salva adesso la chiave nel gestore di password: senza, le copie non si aprono più. È nel file ', h('code', {}, stato.chiave.percorso), '.', h('.tasti', {}, apriFile('chiave', 'Apri la chiave')))] : [avviso('', 'Le copie e la chiave che avevi sono rimaste dove erano.')];
+  if (lavoro.azione === 'prepara') return trova(/^Created the key/) ? [avviso('ambra', 'Save the key in your password manager now: without it, the copies never open again. It is in the file ', h('code', {}, stato.chiave.percorso), '.', h('.tasti', {}, apriFile('chiave', 'Open the key')))] : [avviso('', 'The copies and the key you had stayed where they were.')];
   if (lavoro.azione === 'ripristina') {
     const ip = m.replace(/^.*@/, ''), passo = (n, t, ...c) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, t), h('.corpo', {}, h('p', {}, ...c)));
-    return [...attenzioni, h('section.foglio.imbottito.modulo', {}, h('h2', {}, 'Cosa resta da fare'), h('ol.passi', {},
-      passo(1, 'Riavviala normalmente', 'Dal pannello Contabo, uscendo dal Rescue System. Da qui in poi si entra con le chiavi e le password di prima.'),
-      passo(2, 'Aggiorna i DNS', 'Fai puntare i tuoi domini a ', h('b', {}, ip), '.'),
-      passo(3, 'Aggiorna SSH su questo PC', 'In ', h('code', {}, stato.config), ' cambia HostName in ', h('b', {}, ip), '. ', apriFile('config', 'Apri il file'))),
-    h('.tasti', {}, tasto('Accendi i servizi', () => chiudi('accendi'), 'primo'), tasto('Più tardi', () => chiudi())))];
+    return [...attenzioni, h('section.foglio.imbottito.modulo', {}, h('h2', {}, 'What is left to do'), h('ol.passi', {},
+      passo(1, 'Reboot it normally', 'From the Contabo panel, leaving the Rescue System. From here on you log in with the same keys and passwords as before.'),
+      passo(2, 'Update the DNS', 'Point your domains to ', h('b', {}, ip), '.'),
+      passo(3, 'Update SSH on this PC', 'In ', h('code', {}, stato.config), ' change HostName to ', h('b', {}, ip), '. ', apriFile('config', 'Open the file'))),
+    h('.tasti', {}, tasto('Start the services', () => chiudi('accendi'), 'primo'), tasto('Later', () => chiudi())))];
   }
   if (lavoro.azione === 'accendi') {
-    const da = lavoro.righe.findIndex(r => /^Aspetto che i container/.test(r.testo));
+    const da = lavoro.righe.findIndex(r => /^Waiting for the containers/.test(r.testo));
     const voci = lavoro.righe.slice(da + 1).map(r => r.testo.match(/^([\w.-]+): (Up|Exited|Created|Restarting|Paused|Dead)\b(.*)$/)).filter(Boolean).map(([, nome, s, r]) =>
-      s === 'Up' ? (/unhealthy/.test(r) ? ['nota', 'attenzione', nome, 'acceso ma non sano'] : /starting/.test(r) ? ['nota', 'nota', nome, 'si sta ancora avviando'] : ['', 'fatto', nome, 'acceso']) : ['spento', 'spento', nome, 'spento']);
+      s === 'Up' ? (/unhealthy/.test(r) ? ['nota', 'attenzione', nome, 'on but not healthy'] : /starting/.test(r) ? ['nota', 'nota', nome, 'still starting'] : ['', 'fatto', nome, 'on']) : ['spento', 'spento', nome, 'off']);
     if (lavoro.trasloco) return [...attenzioni, elencoContainer(voci), continua()].filter(Boolean);
     return [...attenzioni, elencoContainer(voci),
-      h('.tasti', {}, tasto('Verifica adesso', () => chiudi('verifica'), 'primo'), tasto('Torna all’inizio', () => chiudi()))].filter(Boolean);
+      h('.tasti', {}, tasto('Verify now', () => chiudi('verifica'), 'primo'), tasto('Back to home', () => chiudi()))].filter(Boolean);
   }
   if (lavoro.azione === 'verifica') {
     const voci = [];
@@ -599,22 +607,22 @@ const elencoContainer = voci => voci.length && h('section.foglio.imbottito', {},
 const ordine = ([c]) => ({ nota: 0, '': 1, spento: 2 })[c];
 function sitiDopo() { // dopo un salvataggio fallito conta solo questo: i siti sono su?
   if (lavoro.azione !== 'salva') return [];
-  if (!trova(/^Fermo i servizi$/)) return [avviso('', 'I siti non si sono mai fermati.')];
-  if (ultima(/^Servizi riaccesi$/) || trova(/i servizi di .* sono ripartiti/)) return [avviso('', 'I siti sono stati riaccesi.')];
-  if (trova(/^Copia finale riuscita/)) return [avviso('ambra', 'La VPS di partenza sta riaccendendo i siti da sola: succede entro pochi minuti. Controlla che si aprano.')];
-  return [avviso('ambra', 'I siti erano fermi e non ho visto la riaccensione. La VPS li riaccende da sola, di solito entro mezzo minuto e al più tardi dopo 22 minuti: controlla che si aprano.')];
+  if (!trova(DICE.fermo)) return [avviso('', 'The sites never stopped.')];
+  if (ultima(DICE.riaccesi) || trova(/the services of .* have started again/)) return [avviso('', 'The sites are up again.')];
+  if (trova(DICE.finale)) return [avviso('ambra', 'The original VPS is starting the sites again by itself: it takes a few minutes at most. Check that they open.')];
+  return [avviso('ambra', 'The sites were down and no restart was seen. The VPS starts them again by itself, usually within half a minute and at the latest after 22 minutes: check that they open.')];
 }
 function perche() {
-  if (lavoro.fermato) return 'Hai fermato tu il lavoro.';
-  const note = [[/MoveMyBox tiene spenti i servizi/, 'I servizi di questa VPS li tiene spenti MoveMyBox: accendila, poi rifai la copia.'], [/non ha ancora autorizzato/, 'Questa VPS non ha ancora dato il permesso. Apri «Copie programmate» e attivale di nuovo.'], [/Permission denied/, 'La macchina ha rifiutato l’accesso: la password o la chiave SSH non è quella giusta.'], [/REMOTE HOST IDENTIFICATION HAS CHANGED/, 'La macchina a questo indirizzo non è quella che questo PC conosceva. Se è normale, per esempio dopo una reinstallazione, togli la vecchia impronta con ssh-keygen -R e l’indirizzo.'],
-    [/timed out|No route to host/, 'La macchina non risponde. Controlla che sia accesa e che l’indirizzo sia giusto.'], [/Connection refused/, 'La macchina è accesa ma non accetta ancora collegamenti. Aspetta un minuto e riprova.'], [/Could not resolve hostname/, 'Non trovo questa macchina: controlla come hai scritto il nome.'], [/incorrect password attempts|Maximum \d+ incorrect/, 'La password di sudo era sbagliata.']];
+  if (lavoro.fermato) return 'You stopped the job.';
+  const note = [[DICE.tieneSpenti, 'MoveMyBox is keeping the services of this VPS off: start it, then make the copy again.'], [/has not authorized/, 'This VPS has not given the permission yet. Open “Scheduled copies” and turn them on again.'], [/Permission denied/, 'The machine refused access: the password or the SSH key is not the right one.'], [/REMOTE HOST IDENTIFICATION HAS CHANGED/, 'The machine at this address is not the one this PC knew. If that is expected, for example after a reinstall, remove the old fingerprint with ssh-keygen -R and the address.'],
+    [/timed out|No route to host/, 'The machine does not respond. Check that it is on and that the address is right.'], [/Connection refused/, 'The machine is on but does not accept connections yet. Wait a minute and try again.'], [/Could not resolve hostname/, 'This machine cannot be found: check how you typed the name.'], [/incorrect password attempts|Maximum \d+ incorrect/, 'The sudo password was wrong.']];
   const nota = note.find(([m]) => trova(m)); if (nota) return nota[1];
-  if (lavoro.azione === 'salva' && trova(/ERRORE: salvataggio non riuscito/)) {
-    const motivo = ultima(/: interrompo la copia finale/)?.testo.split(':')[0];
-    return `${motivo ? motivo + '. ' : ''}Il salvataggio si è interrotto. Le copie buone già fatte restano valide.`;
+  if (lavoro.azione === 'salva' && trova(/ERROR: the save failed/)) {
+    const motivo = ultima(DICE.interrotta)?.testo.split(':')[0];
+    return `${motivo ? motivo + '. ' : ''}The save was interrupted. The good copies already made are still valid.`;
   }
-  const errore = ultima(/^ERRORE: /)?.testo.replace(/^ERRORE: (.)/, (_, c) => c.toUpperCase()) || lavoro.righe.at(-1)?.testo;
-  return errore || 'Il comando si è fermato senza spiegazioni. Guarda i dettagli tecnici.';
+  const errore = ultima(/^ERROR: /)?.testo.replace(/^ERROR: (.)/, (_, c) => c.toUpperCase()) || lavoro.righe.at(-1)?.testo;
+  return errore || 'The command stopped without an explanation. See the technical details.';
 }
 
 /* ---------- giro principale ---------- */
@@ -642,13 +650,13 @@ function disegna(sulPosto) {
 }
 function mostraErrore(e) {
   if (e instanceof Rifiutata || e instanceof TypeError) return scollegata(e);
-  chiedi({ titolo: 'Non riesco a farlo', testo: e.message, si: 'Va bene', no: 'Chiudi' });
+  chiedi({ titolo: 'That did not work', testo: e.message, si: 'OK', no: 'Close' });
 }
 function scollegata(e) {
   vista = null; lavoro = null;
-  if (stato?.programma) return PAGINA.replaceChildren(h('.titolone', {}, h('h1', {}, 'MoveMyBox si è chiuso'), h('p.guida', {}, 'Chiudi questa finestra e riapri il programma.')));
-  PAGINA.replaceChildren(h('.titolone', {}, h('h1', {}, e instanceof Rifiutata ? 'Apri MoveMyBox dal terminale' : 'MoveMyBox è chiuso'),
-    h('p.guida', {}, 'Questa pagina funziona solo mentre il programma è aperto. Nel terminale lancia:'), h('p', {}, h('code', {}, stato?.comando === null ? './movemybox interfaccia' : 'movemybox interfaccia'))));
+  if (stato?.programma) return PAGINA.replaceChildren(h('.titolone', {}, h('h1', {}, 'MoveMyBox has closed'), h('p.guida', {}, 'Close this window and open the program again.')));
+  PAGINA.replaceChildren(h('.titolone', {}, h('h1', {}, e instanceof Rifiutata ? 'Open MoveMyBox from the terminal' : 'MoveMyBox is closed'),
+    h('p.guida', {}, 'This page works only while the program is open. In the terminal, run:'), h('p', {}, h('code', {}, stato?.comando === null ? './movemybox ui' : 'movemybox ui'))));
 }
 async function segui() { // resta in ascolto: funziona anche dopo aver ricaricato la pagina
   let persa = 0;
@@ -665,13 +673,13 @@ async function segui() { // resta in ascolto: funziona anche dopo aver ricaricat
 /* aspetto: segue il sistema finché non si sceglie */
 const sistema = matchMedia('(prefers-color-scheme: dark)');
 function vesti() { const t = localStorage.getItem('tema') || 'auto'; document.documentElement.dataset.tema = t === 'auto' ? (sistema.matches ? 'scuro' : 'chiaro') : t; }
-$('.tema').append(...[['auto', 'Auto'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'tema', value: v, checked: (localStorage.getItem('tema') || 'auto') === v, onchange: () => { localStorage.setItem('tema', v); vesti(); } }), h('span', {}, t))));
+$('.tema').append(...[['auto', 'Auto'], ['chiaro', 'Light'], ['scuro', 'Dark']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'tema', value: v, checked: (localStorage.getItem('tema') || 'auto') === v, onchange: () => { localStorage.setItem('tema', v); vesti(); } }), h('span', {}, t))));
 sistema.addEventListener('change', vesti); vesti();
 
 // La finestra del programma avvisa così, quando la si chiude con un lavoro in corso.
 addEventListener('chiusura', async () => {
   if (!lavoro || lavoro.fine) return chiama('spegni', {}).catch(() => {});
-  if (await chiedi({ titolo: 'Fermare tutto e chiudere?', testo: conseguenze(), si: 'Ferma e chiudi', no: 'Continua', pericolo: true })) chiama('spegni', {}).catch(mostraErrore);
+  if (await chiedi({ titolo: 'Stop everything and close?', testo: conseguenze(), si: 'Stop and close', no: 'Continue', pericolo: true })) chiama('spegni', {}).catch(mostraErrore);
 });
 // All'ora di una copia programmata il programma lo dice alla pagina, che la segue come le altre.
 addEventListener('programmata', async () => {

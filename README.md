@@ -6,7 +6,7 @@
 
 Copies a whole VPS to your PC, encrypted, and puts it back identical on another one: right away, to switch machine, or months later, to stop paying for it and pick it up again.
 
-For now it supports Contabo VPSs running Ubuntu, with the boot and disk layout Contabo installs. Before trusting it with a server, read [what has not been tested yet](#not-tested-yet). **The interface and the messages are in Italian only.**
+For now it supports Contabo VPSs running Ubuntu, with the boot and disk layout Contabo installs. Before trusting it with a server, read [what has not been tested yet](#not-tested-yet).
 
 <p align="center">
   <picture>
@@ -21,10 +21,10 @@ The screenshots use made-up data.
 
 ## How it works
 
-1. **Save** (`salva`). Copies every file while the server is running. Then it stops the services, copies only what changed in the meantime and starts them again: sites are down for a few minutes and databases are consistent.
-2. **Restore** (`ripristina`). Rewrites the disk of a new VPS booted in rescue mode. It keeps the network of the new machine; everything else is the copy.
-3. **Switch on** (`accendi`). After a restore the services stay off, so that two servers never send notifications or run jobs at the same time. One command starts them.
-4. **Verify** (`verifica`). Compares packages, services, containers, images, volumes, rows of every table and site responses with the original.
+1. **Save** (`save`). Copies every file while the server is running. Then it stops the services, copies only what changed in the meantime and starts them again: sites are down for a few minutes and databases are consistent.
+2. **Restore** (`restore`). Rewrites the disk of a new VPS booted in rescue mode. It keeps the network of the new machine; everything else is the copy.
+3. **Start** (`start`). After a restore the services stay off, so that two servers never send notifications or run jobs at the same time. One command starts them.
+4. **Verify** (`verify`). Compares packages, services, containers, images, volumes, rows of every table and site responses with the original.
 
 The copies are [restic](https://restic.net) repositories. **The key cannot be recovered: keep it in your password manager.** It is in `~/.config/vps-trasloco/chiave`; a copy contains every password of the server, and without the key it never opens again.
 
@@ -33,7 +33,7 @@ The copies are [restic](https://restic.net) repositories. **The key cannot be re
 | | Windows program | Commands only |
 | --- | --- | --- |
 | For | Those who want a window that guides and explains | Those who live in a terminal |
-| Install with | `MoveMyBox-installa.exe` | `./installa.sh` |
+| Install with | `MoveMyBox-installa.exe` | `./install.sh` |
 | Needs | Windows with WSL and Ubuntu: if missing, the program helps installing them | Ubuntu, also outside Windows |
 
 The engine is the same, and copies, key and tools are shared.
@@ -45,16 +45,16 @@ The engine is the same, and copies, key and tools are shared.
 ## Main commands
 
 ```bash
-./movemybox prepara                       # once: downloads the tools and creates the key
-./movemybox salva vps                     # full copy; stops the services for a few minutes at the end
-./movemybox sposta 'D:\Copie VPS'         # moves the copies to another folder, then re-reads them all
-./movemybox tieni 5                       # keep the last five copies (default: all)
-./movemybox ripristina NEW_IP             # rewrites a new VPS that is in rescue mode
-./movemybox accendi vps                   # starts the services on the restored VPS
-./movemybox verifica vps                  # compares it with the copy
+./movemybox setup                         # once: downloads the tools and creates the key
+./movemybox save vps                      # full copy; stops the services for a few minutes at the end
+./movemybox move-copies 'D:\VPS copies'   # moves the copies to another folder, then re-reads them all
+./movemybox keep 5                        # keep the last five copies (default: all)
+./movemybox restore NEW_IP                # rewrites a new VPS that is in rescue mode
+./movemybox start vps                     # starts the services on the restored VPS
+./movemybox verify vps                    # compares it with the copy
 ```
 
-`vps` is a name in `~/.ssh/config` or `user@address`. `./movemybox` alone prints the full list.
+`vps` is a name in `~/.ssh/config` or `user@address`. `./movemybox` alone prints the full list. The Italian command names used up to version 0.2.0 still work.
 
 ## Scheduled copies
 
@@ -62,7 +62,7 @@ The engine is the same, and copies, key and tools are shared.
 
 Off by default. At the chosen time, if the PC is on, the copy starts by itself in a minimised window. It never wakes the PC.
 
-The first time, the server asks for the `sudo` password to allow **one single command** without it. That command lives in a folder owned by root and accepts only the tunnel to your PC and only the key of whoever gave the permission. The password is not saved. `autorizza vps --togli` takes the permission away and leaves nothing behind.
+The first time, the server asks for the `sudo` password to allow **one single command** without it. That command lives in a folder owned by root and accepts only the tunnel to your PC and only the key of whoever gave the permission. The password is not saved. `authorize vps --remove` takes the permission away and leaves nothing behind.
 
 ## Guided move
 

@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 $c = Get-ScheduledTask -TaskName MoveMyBox -TaskPath '\' -ErrorAction SilentlyContinue
 if (-not $env:MMB_ORA) { if ($c) { $c | Unregister-ScheduledTask -Confirm:$false }; exit 0 }
 $exe = '"' + $env:MMB_EXE + '"'
-$firma = "Copia della VPS con MoveMyBox: $env:MMB_GIORNO $env:MMB_ORA $env:MMB_RECUPERA"
+$firma = "VPS copy with MoveMyBox: $env:MMB_GIORNO $env:MMB_ORA $env:MMB_RECUPERA"
 if ($c -and $c.Description -eq $firma -and $c.Actions[0].Execute -eq $exe) { exit 0 }
 if ($env:MMB_GIORNO -eq 'ogni') { $quando = New-ScheduledTaskTrigger -Daily -At $env:MMB_ORA }
 else { $quando = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $env:MMB_GIORNO -At $env:MMB_ORA }
@@ -51,7 +51,7 @@ pub fn imposta(app: &AppHandle, evento: &Value) {
             .creation_flags(SENZA_CONSOLE)
             .status();
         if !esito.is_ok_and(|e| e.success()) {
-            avvisa(&app, "Le copie programmate non partiranno", "Windows non ha accettato l'orario. Apri MoveMyBox e riprova.");
+            avvisa(&app, "Scheduled copies will not start", "Windows did not accept the schedule. Open MoveMyBox and try again.");
         }
     });
 }
@@ -83,7 +83,7 @@ pub fn racconto(app: &AppHandle, esito: &str, motivo: &str) {
     match esito {
         "partita" => crate::di_alla_pagina(app, "programmata", &Value::Null),
         "riuscita" => {
-            avvisa(app, "Copia della VPS fatta", "È stata riletta per intero ed è buona.");
+            avvisa(app, "VPS copy done", "It was read back in full and it is good.");
             if da_solo(app) {
                 esce(app);
             }
@@ -91,7 +91,7 @@ pub fn racconto(app: &AppHandle, esito: &str, motivo: &str) {
         "fallita" => non_riuscita(app, motivo),
         "saltata" => {
             if !motivo.is_empty() {
-                avvisa(app, "Copia della VPS saltata", motivo);
+                avvisa(app, "VPS copy skipped", motivo);
             }
             if da_solo(app) {
                 esce(app);
@@ -103,7 +103,7 @@ pub fn racconto(app: &AppHandle, esito: &str, motivo: &str) {
 
 /// Non si chiude: nella finestra c'è scritto cosa è successo.
 pub fn non_riuscita(app: &AppHandle, motivo: &str) {
-    avvisa(app, "La copia della VPS non è riuscita", if motivo.is_empty() { "Apri MoveMyBox per vedere cosa è successo." } else { motivo });
+    avvisa(app, "The VPS copy failed", if motivo.is_empty() { "Open MoveMyBox to see what happened." } else { motivo });
     if let Some(f) = finestra(app) {
         let _ = f.request_user_attention(Some(UserAttentionType::Informational));
     }

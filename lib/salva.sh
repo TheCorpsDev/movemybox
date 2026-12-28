@@ -8,9 +8,9 @@ set -Eeuo pipefail
 export LC_ALL=C
 
 QUI=$(cd "$(dirname "$0")" && pwd)
-SEGRETI=${1:?manca il file dei segreti}
+SEGRETI=${1:?missing secrets file}
 MODO=${2:-completo}
-[ "$(id -u)" = 0 ] || { echo "Servono i permessi di root." >&2; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Root permissions are required." >&2; exit 1; }
 
 # Indirizzo e chiave della copia arrivano da un file in RAM, cancellato subito.
 # shellcheck source=lib/comune.sh
@@ -18,7 +18,7 @@ MODO=${2:-completo}
 leggi_segreti "$SEGRETI"
 # Ripristinata e mai accesa, o lasciata spenta da un trasloco: la copia prenderebbe il posto
 # di quella buona senza sapere quali servizi e container devono essere accesi.
-[ ! -e /etc/vps-trasloco/ripristino ] || { echo "MoveMyBox tiene spenti i servizi di questa VPS: accendila, poi rifai la copia." >&2; exit 1; }
+[ ! -e /etc/vps-trasloco/ripristino ] || { echo "MoveMyBox is keeping the services of this VPS off: start them, then make the copy again." >&2; exit 1; }
 FERMO_MAX=${FERMO_MAX:-20}   # minuti massimi con i servizi spenti
 ATTESA_MAX=${ATTESA_MAX:-120} # e, in un trasloco, in attesa che il PC rilegga la copia
 
@@ -43,11 +43,11 @@ riaccendi() {
   local spente=() u
   for u in "${ACCESE[@]}"; do systemctl is-active -q "$u" || spente+=("$u"); done
   if [ "${#spente[@]}" -gt 0 ]; then
-    echo "ATTENZIONE, non ripartiti: ${spente[*]}" >&2
+    echo "WARNING: not started again: ${spente[*]}" >&2
   else
     systemctl stop "$UNIT_SICUREZZA.timer" 2>/dev/null
     systemctl reset-failed "$UNIT_SICUREZZA.service" 2>/dev/null
-    dico "Servizi riaccesi"; echo "${ACCESE[*]}"
+    dico "Services running again"; echo "${ACCESE[*]}"
     ACCESE=()
   fi
   set -e
@@ -59,12 +59,12 @@ controlla_container() { # aspetta che tornino su tutti quelli che c'erano prima
     manca=()
     for c in "${ERANO_SU[@]}"; do
       stato=$(docker inspect --format '{{.State.Status}}{{if .State.Health}} {{.State.Health.Status}}{{end}}' "$c" 2>/dev/null) || true
-      case $stato in running|"running healthy") ;; *) manca+=("$c: ${stato:-sparito}");; esac
+      case $stato in running|"running healthy") ;; *) manca+=("$c: ${stato:-gone}");; esac
     done
-    [ "${#manca[@]}" -gt 0 ] || { echo "Container di nuovo su: ${#ERANO_SU[@]} su ${#ERANO_SU[@]}"; return 0; }
+    [ "${#manca[@]}" -gt 0 ] || { echo "Containers running again: ${#ERANO_SU[@]} of ${#ERANO_SU[@]}"; return 0; }
     sleep 5
   done
-  echo "ATTENZIONE, dopo 3 minuti non sono ancora a posto:" >&2
+  echo "WARNING: after 3 minutes these are still not right:" >&2
   printf '  %s\n' "${manca[@]}" >&2
 }
 ferma_copia() {
@@ -99,12 +99,12 @@ sorveglia() { # sorveglia PID
     # L'indirizzo contiene una password: passa da stdin, così non si vede in ps.
     if curl -s -o /dev/null -m 5 -K - <<<"url = \"${RESTIC_REPOSITORY#rest:}config\""; then mancate=0; else mancate=$((mancate + 1)); fi
     local motivo=""
-    [ "$mancate" -lt 3 ] || motivo="Il PC non risponde più"
-    [ "$SECONDS" -lt "$scadenza" ] || motivo="Superati $FERMO_MAX minuti"
+    [ "$mancate" -lt 3 ] || motivo="The PC no longer responds"
+    [ "$SECONDS" -lt "$scadenza" ] || motivo="More than $FERMO_MAX minutes"
     [ -n "$motivo" ] || continue
     # Prima si interrompe e poi si scrive: il terminale può non esserci più.
     kill -9 "$1" 2>/dev/null
-    echo "$motivo: interrompo la copia finale." >&2
+    echo "$motivo: stopping the final copy." >&2
     return
   done
 }
@@ -121,23 +121,23 @@ copia() { # copia caldo|freddo
   # 3 = qualche file non leggibile. A servizi accesi è normale (file che
   # spariscono durante la copia), a servizi spenti è un errore.
   if [ "$esito" = 3 ] && [ "$1" = caldo ]; then
-    echo "Alcuni file sono cambiati durante la copia: li riprende la seconda passata."
+    echo "Some files changed during the copy: the second pass picks them up."
     return 0
   fi
   return "$esito"
 }
 
-dico "Copia a servizi accesi (i siti restano raggiungibili)"
+dico "Copying with the services running (the sites stay reachable)"
 inizio=$SECONDS
 copia caldo
-echo "Durata: $((SECONDS - inizio)) secondi"
+echo "Duration: $((SECONDS - inizio)) seconds"
 [ "$MODO" = solo-caldo ] && exit 0
 
-dico "Inventario prima della copia finale"
+dico "Inventory before the final copy"
 bash "$QUI/inventario.sh" "$INV"
-wc -l "$INV"/*.txt | sed '$d' | awk '{n=split($2,a,"/"); printf "  %-16s %s righe\n", a[n], $1}'
+wc -l "$INV"/*.txt | sed '$d' | awk '{n=split($2,a,"/"); printf "  %-16s %s lines\n", a[n], $1}'
 
-dico "Fermo i servizi"
+dico "Stopping the services"
 # Le unità scritte a mano (non dai pacchetti) che ora sono attive, più Docker.
 mapfile -t CANDIDATE < <(
   find /etc/systemd/system -maxdepth 1 -type f \( -name '*.timer' -o -name '*.service' \) -printf '%f\n' | sort
@@ -158,10 +158,10 @@ systemd-run --quiet --unit="$UNIT_SICUREZZA" --on-active="$((FERMO_MAX + 2))m" \
   systemctl start "${ACCESE[@]}"
 inizio=$SECONDS
 systemctl stop "${ACCESE[@]}"
-echo "Fermati: ${ACCESE[*]}"
+echo "Stopped: ${ACCESE[*]}"
 sync
 
-dico "Copia finale a servizi spenti (al massimo $FERMO_MAX minuti)"
+dico "Final copy with the services stopped (at most $FERMO_MAX minutes)"
 esito=0
 copia freddo || esito=$?
 if [ "$MODO" = trasloco ] && [ "$esito" = 0 ]; then
@@ -174,15 +174,15 @@ if [ "$MODO" = trasloco ] && [ "$esito" = 0 ]; then
   systemd-run --quiet --unit="$UNIT_SICUREZZA" --on-active="$((ATTESA_MAX + 5))m" systemctl start "${ACCESE[@]}"
   systemd-run --quiet --collect --unit=vps-trasloco-attesa bash "$D/attesa.sh" "${SEGNALE:?}" "$ATTESA_MAX"
   ACCESE=()
-  dico "Copia finale riuscita"
-  echo "I servizi restano spenti: aspetto che il PC rilegga la copia."
+  dico "Final copy done"
+  echo "The services stay off: waiting for the PC to read the copy back."
   exit 0
 fi
 riaccendi
-echo "Servizi spenti per $((SECONDS - inizio)) secondi"
+echo "Services were off for $((SECONDS - inizio)) seconds"
 controlla_container
 if [ "$esito" != 0 ]; then
-  echo "La copia finale NON è riuscita (codice $esito). I servizi sono stati riaccesi." >&2
+  echo "The final copy FAILED (code $esito). The services are running again." >&2
   exit "$esito"
 fi
-dico "Copia finale riuscita"
+dico "Final copy done"

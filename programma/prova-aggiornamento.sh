@@ -26,7 +26,7 @@ mv "$base/quella-vera.exe" "$base/src-tauri/target/release/movemybox.exe"
 echo "ok   preparata la versione vecchia"
 
 servita=$(mktemp -d); PID=""
-via() { [ -z "$PID" ] || kill "$PID" 2> /dev/null; rm -rf "$servita" "$base"/{installa.exe,vecchia.json,vecchia.log}; [ ! -x "$DATI/attuale/installa.sh" ] || "$DATI/attuale/installa.sh" --rimuovi > /dev/null; }
+via() { [ -z "$PID" ] || kill "$PID" 2> /dev/null; rm -rf "$servita" "$base"/{installa.exe,vecchia.json,vecchia.log}; [ ! -x "$DATI/attuale/install.sh" ] || "$DATI/attuale/install.sh" --uninstall > /dev/null; }
 trap via EXIT
 cp dist/MoveMyBox-installa.exe "$servita/buona.exe"; { cat dist/MoveMyBox-installa.exe; echo x; } > "$servita/guasta.exe"
 for q in buona guasta; do python3 programma/latest-json.py "$versione" "$firma" "http://127.0.0.1:$PORTA/$q.exe" > "$servita/$q.json"; done

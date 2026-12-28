@@ -28,7 +28,7 @@ use tauri::{AppHandle, Manager, State, Url, UserAttentionType, WebviewUrl, Webvi
 
 const MOTORE: &[u8] = include_bytes!("../motore.tar.gz");
 const AVVIO: &str = include_str!("avvio.sh");
-const PEZZI: &str = "command -v apt-get > /dev/null || { echo 'questa distribuzione non usa apt' >&2; exit 1; }
+const PEZZI: &str = "command -v apt-get > /dev/null || { echo 'this distribution does not use apt' >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q && apt-get install -y -q python3 openssh-client curl ca-certificates openssl bzip2 util-linux
 ";
@@ -114,8 +114,8 @@ fn distro() -> Result<String, Problema> {
     }
     let figlio = wsl(&["-l", "-q"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| problema("wsl", e))?;
     match esito_entro(figlio, Duration::from_secs(40)) {
-        Some((true, elenco)) => sceglie_distro(&elenco).ok_or_else(|| problema("wsl", "nessuna distribuzione")),
-        _ => Err(problema("wsl", "WSL non risponde")),
+        Some((true, elenco)) => sceglie_distro(&elenco).ok_or_else(|| problema("wsl", "no distribution")),
+        _ => Err(problema("wsl", "WSL does not respond")),
     }
 }
 
@@ -178,7 +178,7 @@ fn appena_aggiornata(app: &AppHandle) -> bool {
 fn avvia(app: AppHandle, stato: State<Stato>) -> Result<(), Problema> {
     let esito = apre_il_motore(&app, &stato);
     if esito.is_err() && stato.da_fare.swap(false, SeqCst) {
-        orario::non_riuscita(&app, "Il motore in WSL non è partito. Apri MoveMyBox per vedere cosa manca.");
+        orario::non_riuscita(&app, "The engine in WSL did not start. Open MoveMyBox to see what is missing.");
     }
     esito
 }
@@ -251,7 +251,7 @@ fn apre_il_motore(app: &AppHandle, stato: &Stato) -> Result<(), Problema> {
     // Il primo avvio di WSL dopo l'accensione del PC può richiedere parecchio.
     let evento = match ricevi.recv_timeout(Duration::from_secs(120)) {
         Ok(evento) => evento,
-        Err(RecvTimeoutError::Timeout) => return Err(problema("guasto", "WSL non ha risposto entro due minuti.")),
+        Err(RecvTimeoutError::Timeout) => return Err(problema("guasto", "WSL did not respond within two minutes.")),
         Err(RecvTimeoutError::Disconnected) => {
             let errori = lettore.join().unwrap_or_default();
             return Err(problema("guasto", format!("{}{errori}", sfuse.lock().unwrap()).trim()));
@@ -260,12 +260,12 @@ fn apre_il_motore(app: &AppHandle, stato: &Stato) -> Result<(), Problema> {
     if evento["evento"] == "manca" {
         return Err(problema(evento["tipo"].as_str().unwrap_or("guasto"), evento["cosa"].as_str().unwrap_or("")));
     }
-    let indirizzo = evento["indirizzo"].as_str().and_then(|i| Url::parse(i).ok()).filter(del_motore).ok_or_else(|| problema("guasto", "Il motore ha dato un indirizzo che non riconosco."))?;
+    let indirizzo = evento["indirizzo"].as_str().and_then(|i| Url::parse(i).ok()).filter(del_motore).ok_or_else(|| problema("guasto", "The engine returned an address that is not recognised."))?;
     if !risponde(&indirizzo) {
         return Err(problema("rete", indirizzo.port().unwrap_or(0)));
     }
     *stato.linea.lock().unwrap() = Some(linea);
-    finestra(app).ok_or(()).and_then(|f| f.navigate(indirizzo).map_err(|_| ())).map_err(|_| problema("guasto", "La finestra non si apre."))?;
+    finestra(app).ok_or(()).and_then(|f| f.navigate(indirizzo).map_err(|_| ())).map_err(|_| problema("guasto", "The window does not open."))?;
     if stato.da_fare.swap(false, SeqCst) {
         orario::parte(app);
     }
@@ -306,7 +306,7 @@ fn installa_wsl() -> Result<(), String> {
         .creation_flags(SENZA_CONSOLE)
         .status()
         .map_err(|e| e.to_string())?;
-    esito.success().then_some(()).ok_or_else(|| "Installazione annullata.".into())
+    esito.success().then_some(()).ok_or_else(|| "Installation cancelled.".into())
 }
 
 /// Dentro WSL Windows può agire da amministratore senza password: si fa solo su richiesta.
@@ -317,7 +317,7 @@ fn installa_pezzi() -> Result<(), String> {
     figlio.stdin.take().unwrap().write_all(PEZZI.as_bytes()).map_err(|e| e.to_string())?;
     let esito = figlio.wait_with_output().map_err(|e| e.to_string())?;
     let errori = leggibile(&esito.stderr);
-    esito.status.success().then_some(()).ok_or_else(|| errori.lines().last().unwrap_or("Non ci sono riuscito.").to_string())
+    esito.status.success().then_some(()).ok_or_else(|| errori.lines().last().unwrap_or("That did not work.").to_string())
 }
 
 fn main() {
@@ -371,7 +371,7 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("MoveMyBox non parte");
+        .expect("MoveMyBox does not start");
 }
 
 #[cfg(test)]

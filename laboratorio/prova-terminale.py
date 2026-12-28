@@ -14,7 +14,7 @@ SERVIZI = "systemctl is-active docker cron finto-aggiornatore finto-backup.timer
 os.environ["FERMO_MAX"] = "2"
 pid, fd = pty.fork()
 if pid == 0:
-    os.execvp("bash", ["bash", "laboratorio/lab.sh", "movemybox", "2201", "salva", "ubuntu@127.0.0.1"])
+    os.execvp("bash", ["bash", "laboratorio/lab.sh", "movemybox", "2201", "save", "ubuntu@127.0.0.1"])
 
 testo, password, rotto, limite = "", 0, None, time.time() + 170
 while time.time() < limite:
@@ -26,16 +26,16 @@ while time.time() < limite:
         testo += dati.decode(errors="replace")
     if len(re.findall(r"(?i)password[^\n]*: ?", testo)) > password:
         password += 1; time.sleep(0.3); os.write(fd, b"segreta\n")
-    if rotto is None and "Copia finale a servizi spenti" in testo and modo != "normale":
+    if rotto is None and "Final copy with the services stopped" in testo and modo != "normale":
         time.sleep(1.5); rotto = time.time()
         print("docker al momento del guasto:", dentro("systemctl is-active docker"))
         if modo == "ctrlc": os.write(fd, b"\x03")
         elif modo == "chiuso": os.close(fd); os.kill(pid, signal.SIGHUP); break
         elif modo == "congelato": uccidi("-STOP", "rest-server")
         elif modo == "collegamento":
-            for m in ("movemybox salva", "^ssh: .*movemybox", "rest-server"): uccidi("-9", m)
+            for m in ("movemybox save", "^ssh: .*movemybox", "rest-server"): uccidi("-9", m)
 if modo == "normale":
-    print("password chieste:", password, "| copia pronta:", bool(re.search(r"Copia \w+ pronta", testo)), "| container:", re.findall(r"Container di nuovo su[^\r\n]*", testo), "|", re.findall(r"Servizi spenti per[^\r\n]*", testo))
+    print("password chieste:", password, "| copia pronta:", bool(re.search(r"Copy \w+ is ready", testo)), "| container:", re.findall(r"Containers running again[^\r\n]*", testo), "|", re.findall(r"Services were off for[^\r\n]*", testo))
     rotto = time.time()
 esito = "NO  "
 while time.time() - rotto < 100:

@@ -14,7 +14,7 @@ menu="$casa_wsl/AppData/Roaming/Microsoft/Windows/Start Menu/Programs"
 COPIE=$(cat ~/.config/vps-trasloco/cartella 2>/dev/null || echo ~/vps-copie)
 impronta() { { find "$COPIE" -printf '%p %s %T@ %m\n' | grep -v '/locks\b' | sort; stat -c '%s %Y %a' ~/.config/vps-trasloco/chiave; } | sha256sum; }
 prima=$(impronta)
-via() { rm -f "$base/installa.exe"; if [ -x "$DATI/attuale/installa.sh" ]; then "$DATI/attuale/installa.sh" --rimuovi > /dev/null; fi; }
+via() { rm -f "$base/installa.exe"; if [ -x "$DATI/attuale/install.sh" ]; then "$DATI/attuale/install.sh" --uninstall > /dev/null; fi; }
 trap via EXIT
 cp dist/MoveMyBox-installa.exe "$base/installa.exe"
 

@@ -13,9 +13,9 @@ parte() {
   # shellcheck disable=SC2064
   trap "rm -rf '$t'" EXIT
   { head -c "$1" | tar -xzf - -C "$t"; } || exit 1
-  bash "$t/installa.sh" --motore < /dev/null || exit 1
+  bash "$t/install.sh" --engine < /dev/null || exit 1
   rm -rf "$t"
   dati=${XDG_DATA_HOME:-$HOME/.local/share}/movemybox
   export MOVEMYBOX_PORTA=$2 MOVEMYBOX_ORARIO=${3:-no}
-  exec "$dati/attuale/movemybox" interfaccia --programma
+  exec "$dati/attuale/movemybox" ui --programma
 }

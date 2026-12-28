@@ -24,21 +24,21 @@ function attesa(titolo, testo) {
   PAGINA.replaceChildren(h('div', 'attesa-avvio', scatola, h('h1', '', titolo), h('p', '', testo)));
 }
 
-const riprova = primo => tasto('Riprova', avvia, primo);
+const riprova = primo => tasto('Try again', avvia, primo);
 const PROBLEMI = {
-  wsl: () => mostra('Serve Ubuntu dentro Windows', ['MoveMyBox lavora con WSL, la parte di Windows che fa girare Linux. Su questo PC non c’è ancora, o non ha una distribuzione installata.',
-    'La installa Windows: chiede il permesso, scarica Ubuntu e ti fa scegliere un nome e una password. Può chiederti di riavviare il PC. Poi riapri MoveMyBox.'],
-    tasto('Installa Ubuntu', async () => { try { await invoke('installa_wsl'); } catch (e) { mostra('Ubuntu non è stato installato', [String(e)], riprova(true)); } }, true), riprova()),
-  utente: () => mostra('Manca un ultimo passo di Ubuntu', ['Apri Ubuntu dal menu Start: la prima volta ti fa scegliere un nome e una password. Poi torna qui.'], riprova(true)),
-  pezzi: cosa => mostra('Mancano alcuni programmi in Ubuntu', [`MoveMyBox ha bisogno di: ${cosa.split(' ').join(', ')}. Posso installarli io.`],
-    tasto('Installa', async () => { attesa('Installo ciò che manca', 'Può volerci un minuto o due.'); try { await invoke('installa_pezzi'); avvia(); } catch (e) { mostra('L’installazione non è riuscita', [String(e)], riprova(true)); } }, true), riprova()),
-  rete: porta => mostra('Windows non riesce a parlare con Ubuntu', [`Il motore è partito, ma da Windows non risponde sulla porta ${porta}. Di solito è un antivirus, un firewall o una VPN.`], riprova(true)),
-  guasto: testo => mostra('MoveMyBox non è partito', [testo ? h('pre', 'registro', testo) : 'Non so dirti perché.'], riprova(true)),
+  wsl: () => mostra('Ubuntu is needed inside Windows', ['MoveMyBox works with WSL, the part of Windows that runs Linux. This PC does not have it yet, or has no distribution installed.',
+    'Windows installs it: it asks for permission, downloads Ubuntu and has you choose a name and a password. It may ask you to restart the PC. Then open MoveMyBox again.'],
+    tasto('Install Ubuntu', async () => { try { await invoke('installa_wsl'); } catch (e) { mostra('Ubuntu was not installed', [String(e)], riprova(true)); } }, true), riprova()),
+  utente: () => mostra('One last Ubuntu step is missing', ['Open Ubuntu from the Start menu: the first time, it has you choose a name and a password. Then come back here.'], riprova(true)),
+  pezzi: cosa => mostra('Some programs are missing in Ubuntu', [`MoveMyBox needs: ${cosa.split(' ').join(', ')}. It can install them for you.`],
+    tasto('Install', async () => { attesa('Installing what is missing', 'It may take a minute or two.'); try { await invoke('installa_pezzi'); avvia(); } catch (e) { mostra('The installation failed', [String(e)], riprova(true)); } }, true), riprova()),
+  rete: porta => mostra('Windows cannot talk to Ubuntu', [`The engine started, but from Windows it does not respond on port ${porta}. The cause is usually an antivirus, a firewall or a VPN.`], riprova(true)),
+  guasto: testo => mostra('MoveMyBox did not start', [testo ? h('pre', 'registro', testo) : 'The reason is unknown.'], riprova(true)),
 };
 async function avvia() {
-  attesa('Apro MoveMyBox', 'Un momento.');
-  const lento = setTimeout(() => attesa('Apro MoveMyBox', 'Sto avviando Ubuntu. La prima volta può volerci un minuto.'), 6000);
+  attesa('Opening MoveMyBox', 'One moment.');
+  const lento = setTimeout(() => attesa('Opening MoveMyBox', 'Starting Ubuntu. The first time it can take a minute.'), 6000);
   try { await invoke('avvia'); } catch (e) { (PROBLEMI[e?.tipo] || PROBLEMI.guasto)(e?.testo ?? String(e)); } finally { clearTimeout(lento); }
 }
-if (location.hash === '#fermo') mostra('MoveMyBox si è fermato', ['Ubuntu è stato chiuso o si è riavviato. Se c’era un salvataggio con i siti fermi, la VPS li riaccende da sola.'], tasto('Riapri', avvia, true));
+if (location.hash === '#fermo') mostra('MoveMyBox has stopped', ['Ubuntu was closed or restarted. If a save was running with the sites down, the VPS starts them again by itself.'], tasto('Open again', avvia, true));
 else avvia();

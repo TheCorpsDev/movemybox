@@ -16,7 +16,7 @@ for f in programma/package.json programma/src-tauri/Cargo.toml; do
 done
 
 pacchetto() { # sempre uguale a parità di contenuto; i nomi di chi compila non finiscono dentro
-  tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --exclude=__pycache__ "${@:2}" -cf - movemybox installa.sh versione lib interfaccia "${ALTRO[@]}" | gzip -9n > "$1"
+  tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --exclude=__pycache__ "${@:2}" -cf - movemybox install.sh versione lib interfaccia "${ALTRO[@]}" | gzip -9n > "$1"
 }
 mkdir -p dist
 ALTRO=(README.md README.it.md LICENSE); pacchetto dist/movemybox-comandi.tar.gz --transform 's|^|movemybox/|'

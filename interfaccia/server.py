@@ -3,7 +3,7 @@
 
 Non fa nulla di suo: lancia ./movemybox in un terminale finto, mostra ciò che
 scrive e gli passa le risposte dell'utente. Le protezioni restano negli script.
-Si avvia con `movemybox interfaccia`. Basta Python, senza altri pacchetti.
+Si avvia con `movemybox ui`. Basta Python, senza altri pacchetti.
 
 Con `--programma` la pagina sta nella finestra di MoveMyBox per Windows: qui si
 scrive una riga JSON per ogni novità e, quando stdin si chiude, si chiude tutto.
@@ -48,8 +48,8 @@ DOMANDE = [  # ciò che gli script, sudo e SSH possono chiedere
     ("password", True, re.compile(r"^.*'s password:\s*$")),
     ("frase", True, re.compile(r"^Enter passphrase for .*:\s*$")),
     ("impronta", False, re.compile(r"\(yes/no/\[fingerprint\]\)\?\s*$|^Please type 'yes', 'no' or the fingerprint:\s*$")),
-    ("si", False, re.compile(r"^Scrivi «si» per continuare:\s*$")),
-    ("indirizzo", False, re.compile(r"^Per confermare riscrivi l'indirizzo della macchina nuova:\s*$")),
+    ("si", False, re.compile(r"^Type 'yes' to continue:\s*$")),
+    ("indirizzo", False, re.compile(r"^To confirm, type the address of the new machine:\s*$")),
 ]
 
 
@@ -73,11 +73,16 @@ def scrivi(nome, dati):
 
 
 def cartella():
-    """Dove stanno le copie: la può cambiare «movemybox sposta» mentre siamo aperti."""
+    """Dove stanno le copie: la può cambiare «movemybox move-copies» mentre siamo aperti."""
     if (scelta := os.environ.get("MOVEMYBOX_COPIE")): return Path(scelta)
     try: scelta = (CONF / "cartella").read_text().strip()
     except OSError: scelta = ""
     return Path(scelta or Path.home() / "vps-copie")
+
+
+# Le azioni della pagina e i comandi che le fanno.
+COMANDI = {"prepara": "setup", "controlla": "check", "salva": "save", "ripristina": "restore", "accendi": "start", "verifica": "verify",
+           "autorizza": "authorize", "revoca": "authorize", "sposta": "move-copies"}
 
 
 class Lavoro:
@@ -85,8 +90,8 @@ class Lavoro:
 
     def __init__(self, azione, argomenti, macchina, alla_fine=None, trasloco=None):
         self.id, self.azione, self.macchina = secrets.token_hex(4), azione, macchina
-        self.solo_caldo, self.programmata = "--solo-caldo" in argomenti, "--programmata" in argomenti
-        self.lascia_spenta, self.controllo = "--lascia-spenta" in argomenti, "--solo-controllo" in argomenti
+        self.solo_caldo, self.programmata = "--live-only" in argomenti, "--scheduled" in argomenti
+        self.lascia_spenta, self.controllo = "--leave-off" in argomenti, "--check-only" in argomenti
         self.trasloco, self._alla_fine = trasloco, alla_fine
         self.inizio, self.fine, self.codice, self.fermato = time.time(), None, None, False
         self.righe, self.avanzamento, self.domanda, self.versione = [], None, None, 0
@@ -139,7 +144,7 @@ class Lavoro:
     def _riga(self, grezza):
         titolo = grezza.lstrip().startswith("\x1b[1m")
         riga = ANSI.sub("", grezza).rstrip()
-        for s in self._segreti: riga = riga.replace(s, "[nascosta]")
+        for s in self._segreti: riga = riga.replace(s, "[hidden]")
         if (m := AVANZAMENTO.match(riga)):
             self._barra = True
             return self._avanza(m)
@@ -215,7 +220,7 @@ lavoro, serratura, schede = None, threading.Lock(), {}
 
 def chiedi_al_comando(*argomenti):
     r = subprocess.run([COMANDO, *argomenti], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
-    if r.returncode: raise RuntimeError((r.stderr.strip().splitlines() or ["comando non riuscito"])[-1].removeprefix("ERRORE: "))
+    if r.returncode: raise RuntimeError((r.stderr.strip().splitlines() or ["the command failed"])[-1].removeprefix("ERROR: "))
     return r.stdout
 
 
@@ -225,7 +230,7 @@ def strumenti():
 
 def copie():
     if not (cartella() / "vps/config").exists() or not CHIAVE.exists() or not strumenti(): return []
-    elenco = json.loads(chiedi_al_comando("elenco", "--json")) or []
+    elenco = json.loads(chiedi_al_comando("list", "--json")) or []
     return [{"codice": c["short_id"], "quando": c["time"], "nome": c["hostname"], "buona": "buona" in (c.get("tags") or []),
              "file": c.get("summary", {}).get("total_files_processed"), "byte": c.get("summary", {}).get("total_bytes_processed")}
             for c in sorted(elenco, key=lambda c: c["time"], reverse=True)]
@@ -234,7 +239,7 @@ def copie():
 def scheda(codice):
     if codice not in schede:
         dati = {"ip": [], "sito": []}
-        for riga in chiedi_al_comando("scheda", codice).splitlines():
+        for riga in chiedi_al_comando("info", codice).splitlines():
             nome, _, valore = riga.partition("=")
             if nome in ("ip", "sito"): dati[nome].append(valore)
             elif valore: dati[nome] = valore
@@ -326,8 +331,8 @@ def lancia_windows(nome, *argomenti):
 def mostra(cosa):
     """Apre in Windows una di queste cose, e nient'altro."""
     nome, dove = {"chiave": ("notepad.exe", CHIAVE), "config": ("notepad.exe", CONFIG_SSH), "copie": ("explorer.exe", cartella())}.get(cosa, (None, None))
-    if not nome or not windows(nome): raise ValueError("Non posso aprirlo da qui.")
-    if not dove.exists(): raise ValueError(f"{breve(dove)} non esiste.")
+    if not nome or not windows(nome): raise ValueError("This cannot be opened from here.")
+    if not dove.exists(): raise ValueError(f"{breve(dove)} does not exist.")
     percorso = subprocess.run(["wslpath", "-w", str(dove)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10, check=True).stdout.strip()
     # Blocco note resta aperto finché serve: qui non si aspetta che si chiuda.
     threading.Thread(target=apri_in_windows, args=(nome, percorso), daemon=True).start()
@@ -338,7 +343,7 @@ def apri_in_windows(nome, percorso):
     except (OSError, subprocess.SubprocessError): pass
 
 
-INSTALLA = QUI.parent / "installa.sh"
+INSTALLA = QUI.parent / "install.sh"
 
 
 def comando_nel_terminale():
@@ -350,8 +355,8 @@ def comando_nel_terminale():
 
 
 def cambia_comando(attivo):
-    r = subprocess.run([str(INSTALLA), *([] if attivo else ["--togli-comando"])], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-    if r.returncode: raise ValueError((r.stderr.strip().splitlines() or ["Non riesco a farlo."])[-1].removeprefix("ERRORE: "))
+    r = subprocess.run([str(INSTALLA), *([] if attivo else ["--remove-command"])], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    if r.returncode: raise ValueError((r.stderr.strip().splitlines() or ["That did not work."])[-1].removeprefix("ERROR: "))
 
 
 # --- copie programmate: l'orario lo tiene Windows, ma se è il momento lo si decide qui ---
@@ -395,7 +400,7 @@ def programma_copie(dati):
         if p: scrivi("programmate.json", p := {**p, "attive": False}); orario_a_windows(p)
         return None
     nuove = {k: dati.get(k) for k in ("macchina", "ogni", "giorno", "ora", "recupera")}
-    if not valide(nuove): raise ValueError("Questo orario non è valido.")
+    if not valide(nuove): raise ValueError("This schedule is not valid.")
     p = {**p, **nuove, "attive": autorizzata(p, nuove["macchina"]), "dal": time.time()}
     scrivi("programmate.json", p)
     if p["attive"]: orario_a_windows(p); return None
@@ -420,16 +425,16 @@ def parte_programmata():
     # L'orologio di WSL può restare un po' indietro rispetto a quello di Windows.
     quando = occorrenza(p, adesso + timedelta(minutes=10), -1)
     if quando.timestamp() < p.get("dal", 0) or (p.get("ultima") or {}).get("prevista", 0) >= quando.timestamp(): return non_parte("", False)
-    if not p["recupera"] and adesso - quando > timedelta(minutes=15): return non_parte("A quell’ora il PC era spento.")
+    if not p["recupera"] and adesso - quando > timedelta(minutes=15): return non_parte("The PC was off at that time.")
     with serratura:
-        if lavoro and lavoro.fine is None: return non_parte("C’era già un altro lavoro in corso.")
+        if lavoro and lavoro.fine is None: return non_parte("Another job was already running.")
         scrivi("programmate.json", {**p, "ultima": {"prevista": quando.timestamp(), "quando": time.time(), "esito": "in corso"}})
-        lavoro = Lavoro("salva", ["salva", p["macchina"], "--programmata"], p["macchina"], fine_programmata)
+        lavoro = Lavoro("salva", ["save", p["macchina"], "--scheduled"], p["macchina"], fine_programmata)
     racconta(evento="programmata", esito="partita", motivo="")
 
 
 def fine_programmata(l):
-    errore = next((r["testo"].removeprefix("ERRORE: ") for r in reversed(l.righe) if r["testo"].startswith("ERRORE: ")), "")
+    errore = next((r["testo"].removeprefix("ERROR: ") for r in reversed(l.righe) if r["testo"].startswith("ERROR: ")), "")
     esito = "riuscita" if l.codice == 0 else "fermata" if l.fermato else "fallita"
     p = leggi("programmate.json"); p.setdefault("ultima", {}).update(esito=esito, quando=time.time(), motivo=errore)
     scrivi("programmate.json", p); racconta(evento="programmata", esito=esito, motivo=errore)
@@ -444,17 +449,17 @@ def cambia_trasloco(dati):
     t = leggi("trasloco.json")
     if dati.get("finito") is True: (CONF / "trasloco.json").unlink(missing_ok=True); return
     if "modo" in dati:
-        if dati["modo"] not in PASSI: raise ValueError("Non so cosa vuoi fare.")
+        if dati["modo"] not in PASSI: raise ValueError("Unknown kind of move.")
         t = {"modo": dati["modo"], "passo": PASSI[dati["modo"]][0], "iniziato": time.time()}
-    if not t: raise ValueError("Non c’è un trasloco in corso.")
+    if not t: raise ValueError("There is no move in progress.")
     if "vecchia" in dati:
-        if not isinstance(dati["vecchia"], str) or not MACCHINA.fullmatch(dati["vecchia"]): raise ValueError("Questo indirizzo non è valido.")
+        if not isinstance(dati["vecchia"], str) or not MACCHINA.fullmatch(dati["vecchia"]): raise ValueError("This address is not valid.")
         t["vecchia"] = dati["vecchia"]
     if "nuova" in dati:
-        if not isinstance(dati["nuova"], str) or not re.fullmatch(r"[A-Za-z0-9][\w.:-]{0,252}", dati["nuova"]): raise ValueError("Questo indirizzo non è valido.")
+        if not isinstance(dati["nuova"], str) or not re.fullmatch(r"[A-Za-z0-9][\w.:-]{0,252}", dati["nuova"]): raise ValueError("This address is not valid.")
         t["nuova"] = dati["nuova"]
     if "passo" in dati:
-        if dati["passo"] not in PASSI[t["modo"]]: raise ValueError("Passo sconosciuto.")
+        if dati["passo"] not in PASSI[t["modo"]]: raise ValueError("Unknown step.")
         t["passo"] = dati["passo"]
     scrivi("trasloco.json", t)
 
@@ -486,37 +491,37 @@ def avvia(dati):
     """Traduce la richiesta della pagina in argomenti. Mai una riga di shell."""
     global lavoro
     azione, macchina, copia = dati.get("azione"), str(dati.get("macchina") or "").strip(), dati.get("copia")
-    if azione not in ("prepara", "controlla", "salva", "ripristina", "accendi", "verifica", "autorizza", "revoca", "sposta"): raise ValueError("azione sconosciuta")
-    argomenti, alla_fine = ["autorizza" if azione == "revoca" else azione], None
+    if azione not in COMANDI: raise ValueError("unknown action")
+    argomenti, alla_fine = [COMANDI[azione]], None
     if azione in ("salva", "ripristina", "accendi", "verifica", "autorizza", "revoca"):
-        if not MACCHINA.fullmatch(macchina): raise ValueError("Questo indirizzo non è valido.")
+        if not MACCHINA.fullmatch(macchina): raise ValueError("This address is not valid.")
         argomenti.append(macchina)
     else: macchina = ""
     if copia is not None:
-        if not isinstance(copia, str) or not CODICE.fullmatch(copia): raise ValueError("codice della copia non valido")
-        if azione == "ripristina": argomenti += ["--copia", copia]
+        if not isinstance(copia, str) or not CODICE.fullmatch(copia): raise ValueError("invalid copy code")
+        if azione == "ripristina": argomenti += ["--copy", copia]
         if azione == "verifica": argomenti.append(copia)
-    if azione == "ripristina" and dati.get("rifai") is True: argomenti.append("--rifai")
-    if azione == "ripristina" and dati.get("controllo") is True: argomenti.append("--solo-controllo")
-    if azione == "salva" and dati.get("solo_caldo") is True: argomenti.append("--solo-caldo")
-    if azione == "salva" and dati.get("lascia_spenta") is True: argomenti.append("--lascia-spenta")
+    if azione == "ripristina" and dati.get("rifai") is True: argomenti.append("--redo")
+    if azione == "ripristina" and dati.get("controllo") is True: argomenti.append("--check-only")
+    if azione == "salva" and dati.get("solo_caldo") is True: argomenti.append("--live-only")
+    if azione == "salva" and dati.get("lascia_spenta") is True: argomenti.append("--leave-off")
     if azione == "autorizza": alla_fine = dopo_il_permesso
     if azione == "revoca":
-        argomenti.append("--togli")
+        argomenti.append("--remove")
         def alla_fine(l):
             p = leggi("programmate.json")
             if l.codice == 0 and p: p.pop("autorizzata", None); scrivi("programmate.json", {**p, "attive": False}); orario_a_windows({**p, "attive": False})
     if azione == "sposta":
         disco, nome = str(dati.get("disco") or ""), str(dati.get("nome") or "").strip()
-        if not re.fullmatch(r"[A-Z]:", disco) or not re.fullmatch(r"[^\\/:*?\"<>|\x00-\x1f]{1,80}", nome) or nome.strip(". ") != nome: raise ValueError("Questo nome non va bene per una cartella.")
+        if not re.fullmatch(r"[A-Z]:", disco) or not re.fullmatch(r"[^\\/:*?\"<>|\x00-\x1f]{1,80}", nome) or nome.strip(". ") != nome: raise ValueError("This name cannot be used for a folder.")
         argomenti.append(f"{disco}\\{nome}")
     if azione in ("accendi", "verifica") and dati.get("indirizzo"):
-        if not isinstance(dati["indirizzo"], str) or not re.fullmatch(r"[A-Za-z0-9][\w.:-]{0,252}", dati["indirizzo"]): raise ValueError("Questo indirizzo non è valido.")
-        argomenti += ["--indirizzo", dati["indirizzo"]]
+        if not isinstance(dati["indirizzo"], str) or not re.fullmatch(r"[A-Za-z0-9][\w.:-]{0,252}", dati["indirizzo"]): raise ValueError("This address is not valid.")
+        argomenti += ["--address", dati["indirizzo"]]
     trasloco = dati.get("trasloco") if dati.get("trasloco") in ("prepara", "copia", "ripristina", "accendi", "verifica", "indietro") else None
     if trasloco: alla_fine = avanza_trasloco(trasloco)
     with serratura:
-        if lavoro and lavoro.fine is None: raise ValueError("C'è già un lavoro in corso.")
+        if lavoro and lavoro.fine is None: raise ValueError("A job is already running.")
         lavoro = Lavoro(azione, argomenti, macchina, alla_fine, trasloco)
     return lavoro.descrivi()
 
@@ -550,7 +555,7 @@ class Richiesta(BaseHTTPRequestHandler):
         return hmac.compare_digest(self.headers.get("X-MoveMyBox", "").encode(), GETTONE.encode())
 
     def do_GET(self):
-        if not self._ammessa(): return self._rispondi(403, {"errore": "Accesso non consentito."})
+        if not self._ammessa(): return self._rispondi(403, {"errore": "Access not allowed."})
         url = urlsplit(self.path); chiesto = {k: v[0] for k, v in parse_qs(url.query).items()}
         if url.path.startswith("/entra/"): url = url._replace(path="/")
         if url.path in STATICI:
@@ -562,7 +567,7 @@ class Richiesta(BaseHTTPRequestHandler):
             if url.path == "/api/dns" and CODICE.fullmatch(chiesto.get("copia", "")): return self._rispondi(200, dns(chiesto["copia"], chiesto.get("nuova", "")))
             if url.path == "/api/lavoro": return self._rispondi(200, self._novita(chiesto))
         except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e: return self._rispondi(500, {"errore": str(e)})
-        self._rispondi(404, {"errore": "Pagina inesistente."})
+        self._rispondi(404, {"errore": "Page not found."})
 
     def _novita(self, chiesto):  # aspetta qualcosa di nuovo, al massimo 20 secondi
         l = lavoro
@@ -577,15 +582,15 @@ class Richiesta(BaseHTTPRequestHandler):
         lunghezza = int(self.headers.get("Content-Length") or 0)
         if not self._ammessa() or lunghezza > 10000:
             self.close_connection = True
-            return self._rispondi(403, {"errore": "Accesso non consentito."})
+            return self._rispondi(403, {"errore": "Access not allowed."})
         try:
             dati = json.loads(self.rfile.read(lunghezza) or b"{}")
-            if not isinstance(dati, dict): raise ValueError("richiesta non valida")
+            if not isinstance(dati, dict): raise ValueError("invalid request")
             if self.path == "/api/avvia": return self._rispondi(200, avvia(dati))
             if self.path == "/api/rispondi":
                 testo = dati.get("testo")
-                if not isinstance(testo, str) or len(testo) > 1000 or re.search(r"[\x00-\x1f\x7f]", testo): raise ValueError("Risposta non valida.")
-                if not lavoro or not lavoro.rispondi(dati.get("n"), testo): raise ValueError("La domanda non è più in attesa.")
+                if not isinstance(testo, str) or len(testo) > 1000 or re.search(r"[\x00-\x1f\x7f]", testo): raise ValueError("Invalid answer.")
+                if not lavoro or not lavoro.rispondi(dati.get("n"), testo): raise ValueError("The question is no longer waiting for an answer.")
                 return self._rispondi(200, {})
             if self.path == "/api/ferma":
                 if lavoro: lavoro.ferma()
@@ -595,10 +600,10 @@ class Richiesta(BaseHTTPRequestHandler):
             if self.path == "/api/programmate": return self._rispondi(200, {"lavoro": programma_copie(dati)})
             if self.path == "/api/trasloco": cambia_trasloco(dati); return self._rispondi(200, {})
             if self.path == "/api/tieni":
-                if dati.get("quante") not in range(100): raise ValueError("Numero non valido.")
-                chiedi_al_comando("tieni", str(dati["quante"] or "tutte")); return self._rispondi(200, {})
+                if dati.get("quante") not in range(100): raise ValueError("Invalid number.")
+                chiedi_al_comando("keep", str(dati["quante"] or "all")); return self._rispondi(200, {})
             if self.path == "/api/aggiorna" and PROGRAMMA:
-                if dati.get("installa") is True and lavoro and lavoro.fine is None: raise ValueError("C’è un lavoro in corso: aggiorna quando ha finito.")
+                if dati.get("installa") is True and lavoro and lavoro.fine is None: raise ValueError("A job is running: update when it has finished.")
                 racconta(evento="aggiorna", installa=dati.get("installa") is True); return self._rispondi(200, {})
             if self.path == "/api/spegni" and PROGRAMMA:
                 threading.Thread(target=spegni, daemon=True).start()
@@ -608,7 +613,7 @@ class Richiesta(BaseHTTPRequestHandler):
                     if lavoro and lavoro.fine: lavoro = None
                 return self._rispondi(200, {})
         except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as e: return self._rispondi(400, {"errore": str(e)})
-        self._rispondi(404, {"errore": "Pagina inesistente."})
+        self._rispondi(404, {"errore": "Page not found."})
 
 
 def spegni():
@@ -654,19 +659,19 @@ def main():
         time.sleep(0.1); altra = gia_aperta()
     if (indirizzo := altra) and not orario:
         if PROGRAMMA: return racconta(evento="aperta", indirizzo=indirizzo, altrui=True)
-        print(f"MoveMyBox è già aperto: {indirizzo}"); return apri_browser(indirizzo)
+        print(f"MoveMyBox is already open: {indirizzo}"); return apri_browser(indirizzo)
     for porta in range(PORTA, PORTA + 20):
         try: server = ThreadingHTTPServer(("127.0.0.1", porta), Richiesta); break
         except OSError: continue
-    else: sys.exit("ERRORE: nessuna porta libera per l'interfaccia.")
+    else: sys.exit("ERROR: no free port for the interface.")
     server.daemon_threads = True
     indirizzo = f"http://127.0.0.1:{porta}/entra/{GETTONE}"
     if not altra:
         APERTA.unlink(missing_ok=True)
         with os.fdopen(os.open(APERTA, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f: json.dump({"porta": porta, "gettone": GETTONE}, f)
     if not PROGRAMMA:
-        print(f"MoveMyBox è aperto nel browser. Se non si apre da solo, vai a:\n\n  {indirizzo}\n\n"
-              "Tieni aperta questa finestra finché lo usi. Per chiudere: Ctrl+C.", flush=True)
+        print(f"MoveMyBox is open in the browser. If it does not open by itself, go to:\n\n  {indirizzo}\n\n"
+              "Keep this window open while you use it. To close: Ctrl+C.", flush=True)
     for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if PROGRAMMA: threading.Thread(target=finche_vive, daemon=True).start()
@@ -680,11 +685,11 @@ def main():
             except KeyboardInterrupt:
                 if not (lavoro and lavoro.fine is None) or avvisato: break
                 avvisato = True
-                print("\nC'è un lavoro in corso. Premi di nuovo Ctrl+C per interromperlo e chiudere.", flush=True)
+                print("\nA job is running. Press Ctrl+C again to stop it and close.", flush=True)
     finally:
         if not altra: APERTA.unlink(missing_ok=True)
         if lavoro: lavoro.chiudi_terminale()
-        if not PROGRAMMA: print("\nMoveMyBox chiuso.", flush=True)
+        if not PROGRAMMA: print("\nMoveMyBox closed.", flush=True)
 
 
 if __name__ == "__main__":
