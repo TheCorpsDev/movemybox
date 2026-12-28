@@ -227,6 +227,7 @@ MOVEMYBOX_COMANDO=laboratorio/finto-comando.py ./movemybox ui
 | Prova | Cosa dimostra |
 | --- | --- |
 | `prova-lingue.js` | Ogni frase della finestra ha la sua traduzione, e i messaggi tradotti del motore esistono ancora (un secondo, senza laboratorio: `node laboratorio/prova-lingue.js`) |
+| `prova-spazio.py` | La finestra si apre senza aspettare di sapere quanto occupano le copie (quattro secondi, senza laboratorio) |
 | `prova-completa.sh` | Tutto il giro, da una VPS vuota alla verifica finale (circa 7 minuti) |
 | `prova-interfaccia.sh` | Lo stesso giro dall'interfaccia, in un browser vero, con password e impronte SSH: errori, pagina ricaricata, «Stop» e programma ucciso a servizi spenti (circa 10 minuti) |
 | `prova-programmata.sh` | Copie programmate e trasloco: il permesso vale solo per quel comando, restano solo le copie volute, i servizi lasciati spenti reggono a un riavvio e ripartono se il PC sparisce (circa 15 minuti) |

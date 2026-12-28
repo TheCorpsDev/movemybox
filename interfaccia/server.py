@@ -261,23 +261,37 @@ def macchine():
     return trovate
 
 
-contato = {}
+conta_uno = threading.Lock()
+
+
+def occupati(aspetta=False):
+    """Quanti byte occupano le copie. Contare i file su un disco di Windows dura secondi: il numero resta
+    scritto, e si rifà solo se le copie sono cambiate. Senza «aspetta», None vuol dire che va contato."""
+    copie_in = cartella()
+    def noto(): return d.get("usati") if (d := leggi("spazio.json")).get("segno") == segno else None
+    try: segno = [str(copie_in), *(os.stat(copie_in / "vps" / n).st_mtime_ns for n in ("index", "snapshots"))]
+    except OSError: return 0
+    if (usati := noto()) is not None or not aspetta: return usati
+    with conta_uno:
+        if (usati := noto()) is not None: return usati  # lo ha appena contato un'altra richiesta
+        usati = 0
+        for dove, _, nomi in os.walk(copie_in):
+            for nome in nomi:
+                try: usati += os.lstat(os.path.join(dove, nome)).st_size
+                except OSError: pass  # i blocchi di restic vanno e vengono
+        try: scrivi("spazio.json", {"segno": segno, "usati": usati})
+        except OSError: pass
+    return usati
 
 
 def spazio():
     # Dentro WSL lo spazio libero vero è quello del disco di Windows.
-    copie_in = cartella(); esiste = copie_in.exists()
-    dove = copie_in if esiste else Path.home()
+    copie_in = cartella(); dove = copie_in if copie_in.exists() else Path.home()
     liberi, disco = shutil.disk_usage(dove).free, lettera(copie_in)
     if not disco and Path("/mnt/c/Windows").exists():
         su_c = shutil.disk_usage("/mnt/c").free
         if su_c < liberi: liberi, disco = su_c, "C:"
-    # Contare tutti i file su un disco lento richiede tempo: si rifà solo se è cambiato qualcosa.
-    try: segno = (str(copie_in), *(os.stat(copie_in / "vps" / n).st_mtime_ns for n in ("index", "snapshots")))
-    except OSError: segno = None
-    if segno is None or contato.get("segno") != segno:
-        contato.update(segno=segno, usati=sum(f.stat().st_size for f in copie_in.rglob("*") if f.is_file()) if esiste else 0)
-    return {"usati": contato["usati"], "liberi": liberi, "disco": disco}
+    return {"usati": occupati(), "liberi": liberi, "disco": disco}
 
 
 def lettera(p):
@@ -564,6 +578,7 @@ class Richiesta(BaseHTTPRequestHandler):
             return self._rispondi(200, (QUI / "pagina" / nome).read_bytes(), tipo)
         try:
             if url.path == "/api/stato": return self._rispondi(200, stato())
+            if url.path == "/api/occupati": return self._rispondi(200, {"usati": occupati(aspetta=True)})
             if url.path == "/api/scheda" and CODICE.fullmatch(chiesto.get("copia", "")): return self._rispondi(200, scheda(chiesto["copia"]))
             if url.path == "/api/dns" and CODICE.fullmatch(chiesto.get("copia", "")): return self._rispondi(200, dns(chiesto["copia"], chiesto.get("nuova", "")))
             if url.path == "/api/lavoro": return self._rispondi(200, self._novita(chiesto))
