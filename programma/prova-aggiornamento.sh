@@ -13,7 +13,7 @@ app=$casa_wsl/AppData/Local/MoveMyBox; versione=$(cat versione)
 [ ! -e "$DATI" ] || no "MoveMyBox è già installato in Ubuntu."
 [ -s dist/latest.json ] || no "manca dist/latest.json: lancia prima programma/compila.sh"
 firma=$base/src-tauri/target/release/bundle/nsis/MoveMyBox_${versione}_x64-setup.exe.sig
-cmp -s dist/MoveMyBox-installa.exe "${firma%.sig}" || no "dist/ non è l'ultima compilazione."
+cmp -s dist/MoveMyBox-setup.exe "${firma%.sig}" || no "dist/ non è l'ultima compilazione."
 
 # La vecchia: stesso programma, numero più basso e indirizzo di questo server.
 cat > "$base/vecchia.json" <<Y
@@ -28,7 +28,7 @@ echo "ok   preparata la versione vecchia"
 servita=$(mktemp -d); PID=""
 via() { [ -z "$PID" ] || kill "$PID" 2> /dev/null; rm -rf "$servita" "$base"/{installa.exe,vecchia.json,vecchia.log}; [ ! -x "$DATI/attuale/install.sh" ] || "$DATI/attuale/install.sh" --uninstall > /dev/null; }
 trap via EXIT
-cp dist/MoveMyBox-installa.exe "$servita/buona.exe"; { cat dist/MoveMyBox-installa.exe; echo x; } > "$servita/guasta.exe"
+cp dist/MoveMyBox-setup.exe "$servita/buona.exe"; { cat dist/MoveMyBox-setup.exe; echo x; } > "$servita/guasta.exe"
 for q in buona guasta; do python3 programma/latest-json.py "$versione" "$firma" "http://127.0.0.1:$PORTA/$q.exe" > "$servita/$q.json"; done
 cp "$servita/guasta.json" "$servita/latest.json"
 (cd "$servita" && exec python3 -m http.server $PORTA --bind 127.0.0.1 > /dev/null 2>&1) & PID=$!

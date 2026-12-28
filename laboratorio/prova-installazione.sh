@@ -12,7 +12,7 @@ ok() { echo "ok   $*"; }; no() { echo "NO   $*"; exit 1; }
 trap 'no "riga $LINENO"' ERR
 D=~/.local/share/movemybox; C=~/.local/bin/movemybox; cd ~
 
-tar -xzf /w/dist/movemybox-comandi.tar.gz; movemybox/install.sh > uscita; grep -q 'new terminal' uscita; ok "installata dal pacchetto, senza privilegi"
+tar -xzf /w/dist/movemybox-cli.tar.gz; movemybox/install.sh > uscita; grep -q 'new terminal' uscita; ok "installata dal pacchetto, senza privilegi"
 rm -rf movemybox; bash -lc 'movemybox' | grep -q '^Usage: movemybox'; ok "il comando va in un terminale nuovo, anche tolta la cartella scaricata"
 { "$C" list 2>&1 || true; } | grep -q "run 'movemybox setup' first" || no "senza chiave non lo spiega"
 "$C" setup > uscita 2>&1; grep -q '^Ready' uscita; [ -x "$D/strumenti/restic" ]; "$C" list > /dev/null; "$C" elenco > /dev/null; ok "strumenti scaricati nella cartella comune, chiave creata"

@@ -11,6 +11,7 @@ chiave*
 /programma/src-tauri/target/
 /programma/src-tauri/gen/
 /programma/src-tauri/motore.tar.gz
+/programma/pagina/lingue.js
 /programma/pagina/stile.css
 /programma/pagina/onest.woff2
 /programma/pagina/onest-licenza.txt
