@@ -1,5 +1,5 @@
 #!/bin/bash
-# Messo da «movemybox autorizza»: è l'unica cosa che le copie programmate possono
+# Messo da «movemybox authorize»: è l'unica cosa che le copie programmate possono
 # fare da root senza password. Riceve da stdin dove mandare la copia e la chiave:
 # accetta solo il tunnel verso il PC e solo la chiave di chi ha dato il permesso.
 set -Eeuo pipefail

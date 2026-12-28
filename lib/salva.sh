@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gira come root sulla VPS da copiare. Lo lancia `movemybox salva`.
+# Gira come root sulla VPS da copiare. Lo lancia `movemybox save`.
 # 1) copia tutto con i servizi accesi; 2) li ferma, copia solo ciò che è
 # cambiato, li riaccende. La seconda copia è quella buona per il ripristino.
 # Uso: salva.sh FILE_SEGRETI [completo|solo-caldo|trasloco]

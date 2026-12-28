@@ -169,7 +169,7 @@ if [ -n "$SWAP" ]; then
   echo "Swap: recreated $SWAP"
 fi
 
-# I servizi restano spenti finché non si lancia `movemybox accendi`: con due VPS
+# I servizi restano spenti finché non si lancia `movemybox start`: con due VPS
 # accese insieme, notifiche e lavori programmati partirebbero due volte.
 silenzia "$M"
 printf 'copia=%s\nripristinata=%s\n' "$COPIA" "$(date -Is)" > "$M/etc/vps-trasloco/ripristino"

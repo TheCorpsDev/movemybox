@@ -12,7 +12,7 @@ leggi_segreti() { # leggi_segreti FILE: righe NOME=valore, prese come dati e mai
   export RESTIC_REPOSITORY RESTIC_PASSWORD
 }
 
-silenzia() { # silenzia RADICE: i servizi restano spenti, anche dopo un riavvio, finché non si lancia `movemybox accendi`
+silenzia() { # silenzia RADICE: i servizi restano spenti, anche dopo un riavvio, finché non si lancia `movemybox start`
   local u; SILENZIATE=()
   while read -r u; do SILENZIATE+=("$u"); done < <(
     printf '%s\n' docker.service docker.socket cron.service
