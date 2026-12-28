@@ -21,8 +21,9 @@ for nome in ("data", "index", "keys", "snapshots", "locks"): (a / nome).mkdir(ex
 
 inizio, fatti, detto = time.time(), totale - servono, 0
 for f, n in manca:
-    arrivo, meta = a / f, a / f.parent / ".in-arrivo"
+    arrivo, meta = a / f, a / f.parent / ".incoming"
     arrivo.parent.mkdir(parents=True, exist_ok=True)
+    meta.with_name(".in-arrivo").unlink(missing_ok=True)  # il nome di prima, se si era interrotto allora
     meta.unlink(missing_ok=True); shutil.copyfile(da / f, meta); os.replace(meta, arrivo)
     fatti += n
     if time.time() - detto > 0.5 or fatti == totale:

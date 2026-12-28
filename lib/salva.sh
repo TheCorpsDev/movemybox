@@ -18,14 +18,19 @@ MODO=${2:-completo}
 leggi_segreti "$SEGRETI"
 # Ripristinata e mai accesa, o lasciata spenta da un trasloco: la copia prenderebbe il posto
 # di quella buona senza sapere quali servizi e container devono essere accesi.
-[ ! -e /etc/vps-trasloco/ripristino ] || { echo "MoveMyBox is keeping the services of this VPS off: start them, then make the copy again." >&2; exit 1; }
+[ ! -e /etc/movemybox/services-off ] && [ ! -e /etc/vps-trasloco/ripristino ] || { echo "MoveMyBox is keeping the services of this VPS off: start them, then make the copy again." >&2; exit 1; }
 FERMO_MAX=${FERMO_MAX:-20}   # minuti massimi con i servizi spenti
 ATTESA_MAX=${ATTESA_MAX:-120} # e, in un trasloco, in attesa che il PC rilegga la copia
 
-INV=/var/lib/vps-trasloco/inventario
-UNIT_SICUREZZA=vps-trasloco-riaccendi
-rm -rf /var/tmp/vps-trasloco-cache.*   # avanzi di un salvataggio ucciso
-CACHE=$(mktemp -d /var/tmp/vps-trasloco-cache.XXXXXX)
+INV=/var/lib/movemybox/inventory
+UNIT_SICUREZZA=movemybox-restart
+rm -rf /var/tmp/movemybox-cache.* /var/tmp/vps-trasloco-cache.*   # avanzi di un salvataggio ucciso
+CACHE=$(mktemp -d /var/tmp/movemybox-cache.XXXXXX)
+# Fino alla 0.3.1 i nomi sulla VPS erano altri. Se un salvataggio di allora è stato ucciso, il suo
+# timer riaccenderebbe i servizi a metà della copia finale: lo si fa scattare adesso.
+if systemctl is-active -q vps-trasloco-riaccendi.timer; then
+  systemctl start vps-trasloco-riaccendi.service || true; systemctl stop vps-trasloco-riaccendi.timer || true
+fi
 ACCESE=()
 ERANO_SU=(); A_MANO=()
 PID_COPIA=""; PID_GUARDIA=""
@@ -73,7 +78,7 @@ ferma_copia() {
 }
 fine() {
   ferma_copia; riaccendi; rm -rf "$CACHE"
-  case $QUI in /var/tmp/vps-trasloco.*) rm -rf "$QUI";; esac
+  case $QUI in /var/tmp/movemybox.*) rm -rf "$QUI";; esac
 }
 trap fine EXIT
 trap 'exit 130' INT TERM HUP
@@ -82,7 +87,7 @@ trap '' PIPE   # collegamento caduto: non morire sul primo messaggio
 ESCLUSI=(
   --exclude '/tmp/*' --exclude '/var/tmp/*'
   --exclude '/var/cache/apt/archives/*.deb'
-  --exclude '/etc/vps-trasloco'   # appunti di un ripristino: valgono solo qui
+  --exclude '/etc/movemybox' --exclude '/etc/vps-trasloco'   # appunti di un ripristino: valgono solo qui
   --exclude '/lost+found' --exclude '/boot/lost+found'
 )
 while read -r f; do ESCLUSI+=(--exclude "$f"); done \
@@ -109,18 +114,18 @@ sorveglia() { # sorveglia PID
   done
 }
 
-copia() { # copia caldo|freddo
+copia() { # copia live|final
   local esito=0
   "$QUI/restic" --cache-dir "$CACHE" backup --one-file-system \
-    --tag trasloco --tag "$1" "${ESCLUSI[@]}" "${DOVE[@]}" &
+    --tag movemybox --tag "$1" "${ESCLUSI[@]}" "${DOVE[@]}" &
   PID_COPIA=$!
-  if [ "$1" = freddo ]; then sorveglia "$PID_COPIA" & PID_GUARDIA=$!; fi
+  if [ "$1" = final ]; then sorveglia "$PID_COPIA" & PID_GUARDIA=$!; fi
   wait "$PID_COPIA" || esito=$?
   [ -z "$PID_GUARDIA" ] || kill "$PID_GUARDIA" 2>/dev/null || true
   PID_COPIA=""; PID_GUARDIA=""
   # 3 = qualche file non leggibile. A servizi accesi è normale (file che
   # spariscono durante la copia), a servizi spenti è un errore.
-  if [ "$esito" = 3 ] && [ "$1" = caldo ]; then
+  if [ "$esito" = 3 ] && [ "$1" = live ]; then
     echo "Some files changed during the copy: the second pass picks them up."
     return 0
   fi
@@ -129,11 +134,12 @@ copia() { # copia caldo|freddo
 
 dico "Copying with the services running (the sites stay reachable)"
 inizio=$SECONDS
-copia caldo
+copia live
 echo "Duration: $((SECONDS - inizio)) seconds"
 [ "$MODO" = solo-caldo ] && exit 0
 
 dico "Inventory before the final copy"
+rm -rf /var/lib/vps-trasloco   # quello di prima: due inventari nella stessa copia confonderebbero
 bash "$QUI/inventario.sh" "$INV"
 wc -l "$INV"/*.txt | sed '$d' | awk '{n=split($2,a,"/"); printf "  %-16s %s lines\n", a[n], $1}'
 
@@ -163,16 +169,16 @@ sync
 
 dico "Final copy with the services stopped (at most $FERMO_MAX minutes)"
 esito=0
-copia freddo || esito=$?
+copia final || esito=$?
 if [ "$MODO" = trasloco ] && [ "$esito" = 0 ]; then
   # Restano spenti, ma non per sempre: attesa.sh li riaccende se il PC non conferma.
   # Se morisse anche lei, ci pensa il solito timer, che si rimanda oltre l'attesa.
-  D=/run/vps-trasloco; mkdir -p "$D"; chmod 755 "$D"
-  cp "$QUI"/{attesa.sh,comune.sh} "$D/"; echo attesa > "$D/stato"
-  printf '%s\n' "${ACCESE[@]}" > "$D/accese"; printf '%s\n' "${A_MANO[@]}" | sed '/^$/d' > "$D/a-mano"
+  D=/run/movemybox; mkdir -p "$D"; chmod 755 "$D"
+  cp "$QUI"/{attesa.sh,comune.sh} "$D/"; echo waiting > "$D/state"
+  printf '%s\n' "${ACCESE[@]}" > "$D/services"; printf '%s\n' "${A_MANO[@]}" | sed '/^$/d' > "$D/containers"
   systemctl stop "$UNIT_SICUREZZA.timer"
   systemd-run --quiet --unit="$UNIT_SICUREZZA" --on-active="$((ATTESA_MAX + 5))m" systemctl start "${ACCESE[@]}"
-  systemd-run --quiet --collect --unit=vps-trasloco-attesa bash "$D/attesa.sh" "${SEGNALE:?}" "$ATTESA_MAX"
+  systemd-run --quiet --collect --unit=movemybox-wait bash "$D/attesa.sh" "${SEGNALE:?}" "$ATTESA_MAX"
   ACCESE=()
   dico "Final copy done"
   echo "The services stay off: waiting for the PC to read the copy back."

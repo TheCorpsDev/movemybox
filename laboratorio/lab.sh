@@ -18,7 +18,8 @@ if [ ! -e /.dockerenv ]; then
   if ! docker container inspect "$C" >/dev/null 2>&1; then
     docker build -q -t "$C" "$QUI" >/dev/null
     # Le copie vere, se ci sono, servono al ripristino di prova della VPS vera.
-    vere=(); [ -d "$HOME/vps-copie" ] && vere=(-v "$HOME/vps-copie:/vere/copie" -v "$HOME/.config/vps-trasloco:/vere/chiavi:ro")
+    vere=(); . "$RADICE/lib/nomi.sh"; copie=$(dove_copie "$(dove_conf)")
+    [ "${VERA:-}" != si ] || vere=(-v "$copie:/vere/copie" -v "$(trova "$(dove_conf)" key):/vere/key:ro")
     [ -z "${LAB_COPIE:-}" ] || vere+=(-v "$LAB_COPIE:/disco")   # per provare con le copie su un altro disco
     docker run -d --name "$C" --memory "${LAB_RAM:-3300m}" --memory-swap "${LAB_RAM:-3300m}" "${vere[@]}" --device /dev/kvm --user "$(id -u):$(id -g)" \
       --group-add "$(stat -c %g /dev/kvm)" -e HOME=/tmp/casa -v "$RADICE:/w" -w /w "$C" sleep infinity >/dev/null
@@ -29,11 +30,11 @@ fi
 
 D=/w/laboratorio/dati; cd "$D"
 [ -e id ] || ssh-keygen -q -t ed25519 -N '' -f id
-export MOVEMYBOX_COPIE=$D/copie MOVEMYBOX_CHIAVE=$D/chiave MOVEMYBOX_SI=si
-if [ "${VERA:-}" = si ]; then export MOVEMYBOX_COPIE=/vere/copie MOVEMYBOX_CHIAVE=/vere/chiavi/chiave; fi
-if [ "${SU_DISCO:-}" = si ]; then export MOVEMYBOX_COPIE="/disco/Copie VPS"; fi
+export MOVEMYBOX_COPIES=$D/copie MOVEMYBOX_KEY=$D/key MOVEMYBOX_YES=yes
+if [ "${VERA:-}" = si ]; then export MOVEMYBOX_COPIES=/vere/copie MOVEMYBOX_KEY=/vere/key; fi
+if [ "${SU_DISCO:-}" = si ]; then export MOVEMYBOX_COPIES="/disco/Copie VPS"; fi
 O="-i $D/id -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
-export MOVEMYBOX_SSH_OPZIONI=$O
+export MOVEMYBOX_SSH_OPTIONS=$O
 
 mac() { echo "52:54:00:00:00:0${1##*.}"; } # ogni rete finta ha la sua scheda
 
@@ -100,7 +101,7 @@ spegni() { # spegne con garbo
 }
 # shellcheck disable=SC2086
 dentro() { local p=$1; shift; ssh $O -p "$p" root@127.0.0.1 "$@"; }
-movemybox() { local p=$1; shift; MOVEMYBOX_SSH_OPZIONI="$O -p $p" /w/movemybox "$@"; }
+movemybox() { local p=$1; shift; MOVEMYBOX_SSH_OPTIONS="$O -p $p" /w/movemybox "$@"; }
 
 case ${1:-} in
   vecchia)     # crea e riempie la VPS di partenza
@@ -126,5 +127,7 @@ case ${1:-} in
   spegni) case $2 in vecchia) p=2201;; nuova) p=2202;; emergenza) p=2203;; esac; spegni "$2" "$p";;
   dentro) shift; dentro "$@";;
   movemybox) shift; movemybox "$@";;
+  prima)       # prima PORTA COMANDO…: come «movemybox», ma con il motore di una versione passata, in dati/prima
+    p=$2; shift 2; MOVEMYBOX_COPIE=$MOVEMYBOX_COPIES MOVEMYBOX_CHIAVE=$MOVEMYBOX_KEY MOVEMYBOX_SI=si MOVEMYBOX_STRUMENTI=/w/tools MOVEMYBOX_SSH_OPZIONI="$O -p $p" "$D/prima/movemybox" "$@";;
   *) grep -E '^  [a-z-]+\) ' "$0";;
 esac

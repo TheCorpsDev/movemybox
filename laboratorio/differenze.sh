@@ -8,7 +8,7 @@ vecchio=""; nuovo=""
 for p in $(lsblk -nrpo NAME,TYPE | awk '$2=="part"{print $1}'); do
   [ "$(blkid -p -s LABEL -o value "$p")" = cloudimg-rootfs ] || continue
   mkdir -p /m; mount -o ro "$p" /m
-  if [ -e /m/etc/vps-trasloco/completo ]; then nuovo=$p; else vecchio=$p; fi
+  if [ -e /m/etc/movemybox/complete ]; then nuovo=$p; else vecchio=$p; fi
   umount /m
 done
 echo "vecchio=$vecchio nuovo=$nuovo"

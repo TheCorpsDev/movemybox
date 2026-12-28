@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 L=laboratorio/lab.sh; D=laboratorio/dati
 passo() { printf '\n### %s (%s s)\n' "$*" "$SECONDS"; }
 trap 'echo "PROVA FALLITA al secondo $SECONDS"' ERR
-$L spegni-tutto; rm -rf "$D"/{copie,chiave} "$D"/{vecchia,nuova}.*
+$L spegni-tutto; rm -rf "$D"/{copie,key} "$D"/{vecchia,nuova}.*
 $L dentro 2201 true 2>/dev/null || true   # crea il container
 $L guardia & trap 'kill %1 2>/dev/null || true' EXIT
 passo "VPS vecchia"; $L vecchia > "$D/prova.log" 2>&1

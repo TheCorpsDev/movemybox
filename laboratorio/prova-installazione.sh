@@ -15,15 +15,15 @@ D=~/.local/share/movemybox; C=~/.local/bin/movemybox; cd ~
 tar -xzf /w/dist/movemybox-cli.tar.gz; movemybox/install.sh > uscita; grep -q 'new terminal' uscita; ok "installata dal pacchetto, senza privilegi"
 rm -rf movemybox; bash -lc 'movemybox' | grep -q '^Usage: movemybox'; ok "il comando va in un terminale nuovo, anche tolta la cartella scaricata"
 { "$C" list 2>&1 || true; } | grep -q "run 'movemybox setup' first" || no "senza chiave non lo spiega"
-"$C" setup > uscita 2>&1; grep -q '^Ready' uscita; [ -x "$D/strumenti/restic" ]; "$C" list > /dev/null; "$C" elenco > /dev/null; ok "strumenti scaricati nella cartella comune, chiave creata"
-prima=$(sha256sum < ~/.config/vps-trasloco/chiave)
+"$C" setup > uscita 2>&1; grep -q '^Ready' uscita; [ -x "$D/tools/restic" ]; "$C" list > /dev/null; "$C" elenco > /dev/null; ok "strumenti scaricati nella cartella comune, chiave creata"
+prima=$(sha256sum < ~/.config/movemybox/key)
 
 # Il programma per Windows: stesso script, stessi byte in coda, linea aperta.
 tar -C /w -czf motore.tar.gz --exclude=__pycache__ movemybox install.sh versione lib interfaccia
 mkfifo linea; bash -s < linea > racconto 2> guasto & exec 7> linea
 { cat /w/programma/src-tauri/src/avvio.sh; echo "parte $(stat -c %s motore.tar.gz) 8790"; cat motore.tar.gz; } >&7
 for _ in $(seq 50); do grep -q aperta racconto && break; sleep 0.1; done
-grep -q '"altrui": false' racconto || no "motore non partito: $(cat guasto)"; [ "$(find "$D/versioni" -mindepth 1 -maxdepth 1 | wc -l)" = 1 ]; ok "il programma usa lo stesso motore, senza doppioni"
+grep -q '"altrui": false' racconto || no "motore non partito: $(cat guasto)"; [ "$(find "$D/versions" -mindepth 1 -maxdepth 1 | wc -l)" = 1 ]; ok "il programma usa lo stesso motore, senza doppioni"
 U=$(grep -o 'http://[^/]*' racconto); T=$(grep -o 'entra/[^"]*' racconto | cut -d/ -f2); api() { curl -s -H "X-MoveMyBox: $T" -H "Origin: $U" "${@:2}" "$U/api/$1"; }
 api stato | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["programma"] and s["strumenti"] and s["comando"] is True and s["windows"] is False, s'
 api comando -d '{"attivo":false}' > /dev/null; [ ! -e "$C" ]; api comando -d '{"attivo":true}' > /dev/null; [ -L "$C" ]; ok "comando nel terminale tolto e rimesso dalla finestra"
@@ -35,7 +35,7 @@ mkdir -p finto; PATH_VUOTO=$PWD/finto; for c in bash id getent awk mktemp head t
 grep -q '"tipo":"pezzi","cosa":"curl bunzip2"' racconto || no "$(cat racconto)"; [ ! -e ~/pericolo ]; ok "dice cosa manca e non esegue ciò che segue"
 
 for v in a b c d; do rm -rf altra; mkdir altra; tar -xzf motore.tar.gz -C altra; echo "# $v" >> altra/movemybox; altra/install.sh > /dev/null; done
-[ "$(find "$D/versioni" -mindepth 1 -maxdepth 1 | wc -l)" = 3 ]; tail -1 "$(readlink -f "$C")" | grep -q '# d'; "$C" list > /dev/null; ok "aggiornamento: vale l'ultima, restano tre versioni, strumenti conservati"
-"$D/attuale/install.sh" --remove-command; echo mio > "$C"; if altra/install.sh > /dev/null 2>&1; then no "ha coperto un comando altrui"; fi; [ "$(cat "$C")" = mio ]; altra/install.sh --uninstall > /dev/null; [ "$(cat "$C")" = mio ]; ok "un comando di altri con lo stesso nome non si tocca"
-[ ! -e "$D" ]; [ "$(sha256sum < ~/.config/vps-trasloco/chiave)" = "$prima" ]; [ -s ~/vps-copie/vps/config ]; ok "rimosso tutto, copie e chiave intatte"
+[ "$(find "$D/versions" -mindepth 1 -maxdepth 1 | wc -l)" = 3 ]; tail -1 "$(readlink -f "$C")" | grep -q '# d'; "$C" list > /dev/null; ok "aggiornamento: vale l'ultima, restano tre versioni, strumenti conservati"
+"$D/current/install.sh" --remove-command; echo mio > "$C"; if altra/install.sh > /dev/null 2>&1; then no "ha coperto un comando altrui"; fi; [ "$(cat "$C")" = mio ]; altra/install.sh --uninstall > /dev/null; [ "$(cat "$C")" = mio ]; ok "un comando di altri con lo stesso nome non si tocca"
+[ ! -e "$D" ]; [ "$(sha256sum < ~/.config/movemybox/key)" = "$prima" ]; [ -s ~/movemybox-copies/vps/config ]; ok "rimosso tutto, copie e chiave intatte"
 echo "PROVA SUPERATA"

@@ -13,9 +13,9 @@ const PORTA = 9344, sleep = ms => new Promise(f => setTimeout(f, ms)), ok = t =>
 const cartella = mkdtempSync(join(tmpdir(), "movemybox-prova-"));
 mkdirSync(foto, { recursive: true });
 const wsl = riga => { try { return execFileSync("wsl.exe", ["-d", distro, "--exec", "bash", "-s"], { input: riga + "\n", windowsHide: true }).toString().trim(); } catch (e) { return e.stdout?.toString().trim() ?? ""; } };
-const L = wsl("d=$(mktemp -d /tmp/movemybox-prova.XXXXXX); mkdir -p $d/copie/vps; touch $d/copie/vps/config; echo finta > $d/chiave; printf 'Host vps\\n  HostName 192.0.2.10\\nHost nuova\\n  HostName 192.0.2.20\\n' > $d/ssh; echo $d");
+const L = wsl("d=$(mktemp -d /tmp/movemybox-prova.XXXXXX); mkdir -p $d/copie/vps; touch $d/copie/vps/config; echo finta > $d/key; printf 'Host vps\\n  HostName 192.0.2.10\\nHost nuova\\n  HostName 192.0.2.20\\n' > $d/ssh; echo $d");
 assert.match(L, /^\/tmp\/movemybox-prova\.\w+$/);
-const vivi = () => wsl(`for p in $(pgrep -f 'server.py --programma|finto-comando.py'); do grep -qz '^MOVEMYBOX_CHIAVE=${L}/chiave$' /proc/$p/environ 2>/dev/null && tr '\\0' ' ' < /proc/$p/cmdline && echo; done`).split("\n").filter(Boolean);
+const vivi = () => wsl(`for p in $(pgrep -f 'server.py --programma|finto-comando.py'); do grep -qz '^MOVEMYBOX_KEY=${L}/key$' /proc/$p/environ 2>/dev/null && tr '\\0' ' ' < /proc/$p/cmdline && echo; done`).split("\n").filter(Boolean);
 
 async function finche(cosa, guarda, secondi = 25) {
   for (const inizio = Date.now(); Date.now() - inizio < secondi * 1000; await sleep(120)) { const t = await Promise.resolve().then(guarda).catch(() => null); if (t) return t; }
@@ -24,7 +24,7 @@ async function finche(cosa, guarda, secondi = 25) {
 function ambiente({ lingua = "en-GB", ...altro } = {}) { // la finestra prende la lingua da Windows: qui la si sceglie
   const web = { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} --lang=${lingua}`, WEBVIEW2_USER_DATA_FOLDER: join(cartella, "webview") };
   if (modo !== "finestra" && !altro.finto) return { ...process.env, ...web, MOVEMYBOX_DISTRO: distro };
-  const linux = { MOVEMYBOX_COMANDO: `${progetto}/laboratorio/finto-comando.py`, MOVEMYBOX_COPIE: `${L}/copie`, MOVEMYBOX_CHIAVE: `${L}/chiave`, MOVEMYBOX_CONFIG_SSH: `${L}/ssh`, MOVEMYBOX_STRUMENTI: `${progetto}/strumenti`,
+  const linux = { MOVEMYBOX_COMANDO: `${progetto}/laboratorio/finto-comando.py`, MOVEMYBOX_COPIES: `${L}/copie`, MOVEMYBOX_KEY: `${L}/key`, MOVEMYBOX_CONFIG_SSH: `${L}/ssh`, MOVEMYBOX_TOOLS: `${progetto}/tools`,
     XDG_DATA_HOME: `${L}/dati`, PYTHONDONTWRITEBYTECODE: "1", FINTO_PASSO: "0.7", ...altro }; delete linux.finto; delete linux.MOVEMYBOX_DISTRO;
   return { ...process.env, ...linux, WSLENV: Object.keys(linux).join(":"), MOVEMYBOX_DISTRO: distro, ...web, ...(altro.MOVEMYBOX_DISTRO && { MOVEMYBOX_DISTRO: altro.MOVEMYBOX_DISTRO }) };
 }
@@ -56,9 +56,9 @@ const premiX = () => allaFinestra("$null = [M.F]::PostMessage($h, 16, 0, 0)");
 // Un orario già salvato, passato da «fa» minuti.
 const orario = (fa, altro = {}) => {
   const t = new Date(Date.now() - fa * 60000), ora = t.toTimeString().slice(0, 5);
-  wsl(`cat > ${L}/programmate.json <<'X'\n${JSON.stringify({ attive: true, macchina: "vps", ogni: "giorno", giorno: 6, ora, recupera: false, dal: 1, ...altro })}\nX`);
+  wsl(`cat > ${L}/schedule.json <<'X'\n${JSON.stringify({ attive: true, macchina: "vps", ogni: "giorno", giorno: 6, ora, recupera: false, dal: 1, ...altro })}\nX`);
 };
-const programmate = () => JSON.parse(wsl(`cat ${L}/programmate.json`) || "{}");
+const programmate = () => JSON.parse(wsl(`cat ${L}/schedule.json`) || "{}");
 
 const PROVE = {
   async "si apre sulla copia, con la pagina giusta"() {
@@ -92,12 +92,12 @@ const PROVE = {
     await finche("la cartella", () => ps(`$n = 0; (New-Object -ComObject Shell.Application).Windows() | ? { $_.LocationURL -like '*${nome}*' } | % { $n++; $_.Quit() }; $n`) === "1", 20);
     if (ps("(Get-Process notepad -EA SilentlyContinue | measure).Count") === "0") {
       await apre(1);
-      await finche("il blocco note", () => /chiave/.test(ps("(Get-Process notepad -EA SilentlyContinue).MainWindowTitle")), 20); ps("Get-Process notepad | ? { $_.MainWindowTitle -match 'chiave' } | % { $null = $_.CloseMainWindow() }");
+      await finche("il blocco note", () => /\bkey\b/.test(ps("(Get-Process notepad -EA SilentlyContinue).MainWindowTitle")), 20); ps("Get-Process notepad | ? { $_.MainWindowTitle -match '^\\*?key\\b' } | % { $null = $_.CloseMainWindow() }");
     } else console.log("     Blocco note era già aperto: chiave non provata");
     await f.chiude(); assert.deepEqual(f.errori, []);
   },
   async "copie programmate: si attivano dalla pagina, dando il permesso"() {
-    wsl(`rm -f ${L}/programmate.json`); const f = await apri(); await f.vedi("A copy starts only when you make one"); await f.clic("Scheduled copies"); await f.vedi("If the PC is off at that time?"); await f.scatta("programmate");
+    wsl(`rm -f ${L}/schedule.json`); const f = await apri(); await f.vedi("A copy starts only when you make one"); await f.clic("Scheduled copies"); await f.vedi("If the PC is off at that time?"); await f.scatta("programmate");
     await f.js("(() => { const o = document.querySelector('#ora'); o.value = '25'; o.dispatchEvent(new Event('input')); })()"); assert.equal(await f.js("document.querySelector('form [type=submit]').disabled"), true);
     await f.js("(() => { const o = document.querySelector('#ora'); o.value = '9.30'; o.dispatchEvent(new Event('input')); })()"); await f.clic("Turn on"); await f.password(); await f.vedi("Scheduled copies are on"); await f.clic("Back to home"); await f.vedi("Every Sunday at 09:30");
     const p = programmate(); assert.deepEqual([p.attive, p.ora, p.giorno, p.recupera], [true, "09:30", 6, false]); await f.chiude(); assert.deepEqual(f.errori, []);
@@ -114,7 +114,7 @@ const PROVE = {
     const terminale = spawn("wsl.exe", ["-d", distro, "--exec", "bash", "-c", `cd ${progetto} && exec python3 interfaccia/server.py`], { env: { ...ambiente({ MOVEMYBOX_SENZA_BROWSER: "si" }) } }); let detto = ""; terminale.stdout.on("data", d => { detto += d; }); await finche("quello del terminale", () => detto.includes("/entra/"), 15);
     orario(4); let f = await apri({}, "--programmata"); await f.vedi("Scheduled copy in progress"); await finche("si chiude da sola", f.chiuso, 60); assert.equal(programmate().ultima.esito, "riuscita"); ok("aperto dall'orario, accanto a quello del terminale");
     orario(5); f = await apri(); await f.vedi("Last copy"); const altra = spawn(exe, ["--programmata"], { env: ambiente() }); await finche("il secondo si chiude", () => altra.exitCode !== null, 15); await f.vedi("Scheduled copy in progress"); await f.vedi("Copy ready", 60); assert.equal(programmate().ultima.esito, "riuscita"); await f.chiude();
-    assert.equal(terminale.exitCode, null); wsl(`for p in $(pgrep -f 'interfaccia/server.py$'); do grep -qz '^MOVEMYBOX_CHIAVE=${L}/chiave$' /proc/$p/environ && kill $p; done`); await finche("quello del terminale si chiude", () => terminale.exitCode !== null, 10); assert.deepEqual(f.errori, []);
+    assert.equal(terminale.exitCode, null); wsl(`for p in $(pgrep -f 'interfaccia/server.py$'); do grep -qz '^MOVEMYBOX_KEY=${L}/key$' /proc/$p/environ && kill $p; done`); await finche("quello del terminale si chiude", () => terminale.exitCode !== null, 10); assert.deepEqual(f.errori, []);
   },
   async "se la copia programmata fallisce lo dice, e la finestra resta"() {
     orario(3); const f = await apri({ FINTO_GUASTO: "si" }, "--programmata"); await f.vedi("The copy failed", 60); await sleep(1500); assert.equal(f.chiuso(), false); assert.equal(programmate().ultima.esito, "fallita"); console.log("     " + comeSta()); await f.chiude();
@@ -129,7 +129,7 @@ const PROVE = {
     const g = await apri({ lingua: "it-IT", MOVEMYBOX_DISTRO: "non-esiste" }); await g.vedi("MoveMyBox non è partito"); await g.vedi("Riprova"); await g.chiude();
   },
   async "se il motore muore lo dice, e si riapre"() {
-    const f = await apri(); await f.vedi("Last copy"); wsl(`for p in $(pgrep -f 'server.py --programma'); do grep -qz '^MOVEMYBOX_CHIAVE=${L}/chiave$' /proc/$p/environ && kill -9 $p; done`);
+    const f = await apri(); await f.vedi("Last copy"); wsl(`for p in $(pgrep -f 'server.py --programma'); do grep -qz '^MOVEMYBOX_KEY=${L}/key$' /proc/$p/environ && kill -9 $p; done`);
     await f.vedi("MoveMyBox has stopped").catch(async e => { throw new Error(`${e.message}; vivi ${vivi().length}, a ${await f.js("location.href + ' ' + document.body.innerText.slice(0, 80)")}`); }); await f.scatta("fermato"); await f.clic("Open again"); await f.vedi("Last copy"); await f.chiude();
   },
   async "se Ubuntu non parte, spiega e lascia riprovare"() {
@@ -144,7 +144,7 @@ const PC_NUOVO = {
     wsl("useradd -m -s /bin/bash -G sudo prova; printf '[user]\\ndefault=prova\\n' > /etc/wsl.conf"); execFileSync("wsl.exe", ["--terminate", distro], { windowsHide: true });
     await f.clic("Try again"); await f.vedi("Some programs are missing"); await f.scatta("nuovo-pezzi"); ok("creato l'utente, si accorge di cosa manca");
     await f.clic("Install"); await f.vedi("Installing what is missing"); await f.vedi("Put your VPS in a box", 150); await f.scatta("nuovo-inizio"); ok("installa da solo ciò che manca e va avanti");
-    await f.clic("Set up MoveMyBox"); await f.vedi("All set", 90); await f.vedi("Save the key in your password manager now"); await f.scatta("nuovo-pronto"); assert.equal(wsl("stat -c '%a %U' ~/.config/vps-trasloco/chiave"), "600 prova"); ok("strumenti scaricati e chiave creata");
+    await f.clic("Set up MoveMyBox"); await f.vedi("All set", 90); await f.vedi("Save the key in your password manager now"); await f.scatta("nuovo-pronto"); assert.equal(wsl("stat -c '%a %U' ~/.config/movemybox/key"), "600 prova"); ok("strumenti scaricati e chiave creata");
     await f.clic("Back to home"); await f.vedi("No copy of your VPS"); await f.clic("Save the VPS"); await f.vedi("Which machine?"); assert.equal(await f.js("[...document.querySelectorAll('.scelta')].filter(e => e.closest('form') && e.offsetParent).length + ' ' + !!document.querySelector('form input[type=text]').offsetParent"), "0 true"); await f.scatta("nuovo-salva"); ok("senza configurazione SSH chiede solo l'indirizzo");
     await f.chiude(); assert.deepEqual(f.errori, []);
   },
@@ -163,7 +163,7 @@ const INSTALLER = {
     await f.clic("Scheduled copies"); await f.js("document.querySelector('input[name=ogni][value=giorno]').click(); document.querySelector('input[name=recupera][value=si]').click()"); await f.clic("Save"); await f.password().catch(() => {}); await finche("cambia", () => /^13:00:00\s+True/.test(attivita()), 30); console.log("     " + attivita());
     await f.chiude(); assert.deepEqual(f.errori, []); ok("l'orario è nell'Utilità di pianificazione");
     // Lanciata da Windows vede la configurazione vera, dove non c'è alcun orario: non fa nulla, si toglie e si chiude.
-    if (wsl("cat ~/.config/vps-trasloco/programmate.json 2>/dev/null")) return console.log("     hai già un orario vero: lancio da Windows non provato");
+    if (wsl("cat ~/.config/movemybox/schedule.json ~/.config/vps-trasloco/programmate.json 2>/dev/null")) return console.log("     hai già un orario vero: lancio da Windows non provato");
     ps("Start-ScheduledTask MoveMyBox"); const c = () => ps("(Get-Process movemybox -EA SilentlyContinue | measure).Count") !== "0"; await finche("Windows lo lancia", c, 15); await finche("si chiude da solo", () => !c(), 60); const t = Date.now(); await finche("attività tolta", () => attivita() === "", 60); console.log(`     tolta dopo ${((Date.now() - t) / 1000).toFixed(1)} s`); ok("lanciato da Windows senza orario: si chiude e toglie l'attività");
     f = await apri({ finto: true }); await finche("rimessa", () => attivita() !== "", 20); await f.chiude(); // la toglierà la disinstallazione
   },

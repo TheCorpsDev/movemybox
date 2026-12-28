@@ -17,5 +17,5 @@ parte() {
   rm -rf "$t"
   dati=${XDG_DATA_HOME:-$HOME/.local/share}/movemybox
   export MOVEMYBOX_PORTA=$2 MOVEMYBOX_ORARIO=${3:-no}
-  exec "$dati/attuale/movemybox" ui --programma
+  exec "$dati/current/movemybox" ui --programma
 }

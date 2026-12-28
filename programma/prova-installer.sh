@@ -11,10 +11,10 @@ trap 'no "riga $LINENO"' ERR
 app=$casa_wsl/AppData/Local/MoveMyBox
 menu="$casa_wsl/AppData/Roaming/Microsoft/Windows/Start Menu/Programs"
 [ ! -e "$app" ] && [ ! -e "$DATI" ] || no "MoveMyBox è già installato: non provo sopra il tuo."
-COPIE=$(cat ~/.config/vps-trasloco/cartella 2>/dev/null || echo ~/vps-copie)
-impronta() { { find "$COPIE" -printf '%p %s %T@ %m\n' | grep -v '/locks\b' | sort; stat -c '%s %Y %a' ~/.config/vps-trasloco/chiave; } | sha256sum; }
+source lib/nomi.sh; COPIE=$(dove_copie "$(dove_conf)")
+impronta() { { find "$COPIE" -printf '%p %s %T@ %m\n' | grep -v '/locks\b' | sort; stat -c '%s %Y %a' "$(trova "$(dove_conf)" key)"; } | sha256sum; }
 prima=$(impronta)
-via() { rm -f "$base/installa.exe"; if [ -x "$DATI/attuale/install.sh" ]; then "$DATI/attuale/install.sh" --uninstall > /dev/null; fi; }
+via() { rm -f "$base/installa.exe"; if [ -x "$DATI/current/install.sh" ]; then "$DATI/current/install.sh" --uninstall > /dev/null; fi; }
 trap via EXIT
 cp dist/MoveMyBox-setup.exe "$base/installa.exe"
 

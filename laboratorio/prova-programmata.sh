@@ -13,7 +13,7 @@ m() { $L movemybox 2201 "$@" >> "$D/prova.log" 2>&1; }
 io() { $L dentro 2201 "sudo -u ubuntu $*"; }         # come l'utente della VPS, senza password
 stato() { $L dentro 2201 'systemctl is-active docker cron finto-aggiornatore finto-backup.timer | sort -u | xargs' 2> /dev/null || true; }
 accesi_entro() { for i in $(seq "$1"); do [ "$(stato)" != active ] || { ok "servizi riaccesi dopo $i secondi"; return; }; sleep 1; done; no "servizi ancora: $(stato)"; }
-$L spegni-tutto; rm -rf "$D"/{copie,chiave,tieni,cartella} "$D"/{vecchia,nuova}.*; [ -z "${1:-}" ] || rm -rf "$1/Copie VPS"
+$L spegni-tutto; rm -rf "$D"/{copie,key,keep,folder} "$D"/{vecchia,nuova}.*; [ -z "${1:-}" ] || rm -rf "$1/Copie VPS"
 $L dentro 2201 true 2> /dev/null || true
 $L guardia & trap 'kill %1 2> /dev/null || true' EXIT
 
@@ -37,7 +37,7 @@ rifiuta "RESTIC_REPOSITORY=$U\nFERMO_MAX=999\n" "invalid downtime limit"
 passo "tre copie programmate, tenendone due"; m keep 2
 for _ in 1 2 3; do m save $V --scheduled; done
 grep -E 'Services were off for|Containers running again' "$D/prova.log" | tail -2
-[ "$($L movemybox 2201 list --json | python3 -c 'import json,sys; s=json.load(sys.stdin); print(len(s), sum("buona" in c["tags"] for c in s))')" = "2 2" ] || no "copie rimaste: $($L movemybox 2201 list)"
+[ "$($L movemybox 2201 list --json | python3 -c 'import json,sys; s=json.load(sys.stdin); print(len(s), sum("good" in c["tags"] for c in s))')" = "2 2" ] || no "copie rimaste: $($L movemybox 2201 list)"
 m check; ok "restano due copie buone, l'archivio è integro"
 
 passo "trasloco, ma il PC sparisce dopo la copia finale"
@@ -47,10 +47,10 @@ for _ in $(seq 300); do ! grep -q 'waiting for the PC to read' "$D/sparito.log" 
 docker exec $C pkill -9 -f '/w/movemybox|control.*ssh|ControlPath|rest-server' || true
 [ "$(stato)" = inactive ] || no "servizi non fermi: $(stato)"; ok "servizi fermi, PC sparito"; accesi_entro 215
 
-passo "trasloco vero"; $L dentro 2201 'rm -rf /var/tmp/vps-trasloco*'
+passo "trasloco vero"; $L dentro 2201 'rm -rf /var/tmp/movemybox*'
 $L movemybox 2201 save $V --leave-off 2>&1 | tee -a "$D/prova.log" | grep -E 'no errors|is ready|left off|go back'
 [ "$(stato)" = inactive ] || no "servizi accesi: $(stato)"; $L spegni vecchia; $L avvia-vecchia > /dev/null; sleep 8
-[ "$(stato)" = inactive ] || no "dopo il riavvio: $(stato)"; [ -z "$($L dentro 2201 'systemctl list-timers --all --no-legend | grep vps-trasloco' || true)" ]; ok "spenti anche dopo un riavvio"
+[ "$(stato)" = inactive ] || no "dopo il riavvio: $(stato)"; [ -z "$($L dentro 2201 'systemctl list-timers --all --no-legend | grep movemybox' || true)" ]; ok "spenti anche dopo un riavvio"
 if m save $V --scheduled; then no "copia una VPS che tiene spenta"; fi; grep -q 'is keeping the services' "$D/prova.log"; ok "da spenta non si fa copiare"
 m start $V --address 127.0.0.1; accesi_entro 60
 $L movemybox 2201 verify $V --address 127.0.0.1 | tail -4
