@@ -100,7 +100,7 @@ for c in $(docker ps --format '{{.Names}}' | sort); do
     mysqld|mariadbd) r=$(conta_mysql "$c");;
     *) continue;;
   esac
-  if [ -n "$r" ]; then sed "s#^#$c|#" <<<"$r"; else echo "$c|?|non leggibile|0"; fi
+  if [ -n "$r" ]; then sed "s#^#$c|#" <<<"$r"; else echo "$c|?|non leggibile|0"; fi  # non tradurre: confronta.sh lo cerca anche nelle copie già fatte
 done | sort > "$DEST/database.txt"
 
 # --- risposta dei siti -------------------------------------------------------

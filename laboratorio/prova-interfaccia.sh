@@ -14,7 +14,7 @@ browser() { # gira accanto al laboratorio: vede solo ciò che vedrebbe il PC
 interfaccia() {
   docker exec -d -e MOVEMYBOX_SENZA_BROWSER=si -e XDG_RUNTIME_DIR=/tmp -e MOVEMYBOX_COPIE=/w/$D/copie -e MOVEMYBOX_CHIAVE=/w/$D/chiave \
     -e MOVEMYBOX_CONFIG_SSH=/w/$D/ssh -e MOVEMYBOX_SSH_OPZIONI="-F /w/$D/ssh" -e PYTHONDONTWRITEBYTECODE=1 "$C" \
-    sh -c "exec ./movemybox interfaccia > $D/interfaccia.log 2>&1"
+    sh -c "exec ./movemybox ui > $D/interfaccia.log 2>&1"
   for _ in $(seq 50); do grep -q 'http://' "$D/interfaccia.log" 2>/dev/null && return; sleep 0.2; done; cat "$D/interfaccia.log"; return 1
 }
 $L spegni-tutto; rm -rf "$D"/{copie,chiave,note,interfaccia.log,tieni,cartella,programmate.json,trasloco.json} "$D"/{vecchia,nuova}.*

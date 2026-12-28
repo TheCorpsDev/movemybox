@@ -7,11 +7,11 @@ set -Eeuo pipefail
 export LC_ALL=C
 umask 022
 QUI=$(cd "$(dirname "$0")" && pwd); D=/usr/local/lib/movemybox; S=/etc/sudoers.d/movemybox
-[ "$(id -u)" = 0 ] || { echo "Servono i permessi di root." >&2; exit 1; }
-if [ "$1" = togli ]; then rm -f "$S"; rm -rf "$D"; echo "Autorizzazione tolta: le copie programmate non possono più partire."; exit 0; fi
+[ "$(id -u)" = 0 ] || { echo "Root permissions are required." >&2; exit 1; }
+if [ "$1" = togli ]; then rm -f "$S"; rm -rf "$D"; echo "Authorization removed: scheduled copies can no longer start."; exit 0; fi
 
 utente=${SUDO_USER:-root}
-[[ "$utente" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Nome utente non gestito: $utente" >&2; exit 1; }
+[[ "$utente" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Unsupported user name: $utente" >&2; exit 1; }
 nuova=$(mktemp -d /usr/local/lib/.movemybox.XXXXXX); regola=$(mktemp /etc/sudoers.d/.movemybox.XXXXXX)  # con un punto nel nome sudo lo ignora
 trap 'rm -rf "$nuova" "$regola"' EXIT
 install -o root -g root -m 755 "$QUI"/{copia-programmata,salva.sh,inventario.sh,comune.sh,restic} "$nuova/"
@@ -19,8 +19,8 @@ printf '%s\n' "$2" | install -o root -g root -m 600 /dev/stdin "$nuova/impronta"
 printf '%s\n' "$3" | install -o root -g root -m 644 /dev/stdin "$nuova/versione"
 chmod 755 "$nuova"; rm -rf "$D"; mv -T "$nuova" "$D"
 if [ "$utente" != root ]; then
-  printf '# Messo da MoveMyBox, lo toglie «movemybox autorizza --togli»\n%s ALL=(root) NOPASSWD: %s/copia-programmata ""\n' "$utente" "$D" > "$regola"
-  chmod 440 "$regola"; visudo -cqf "$regola" || { echo "sudo non accetta la regola: non ho cambiato nulla." >&2; rm -rf "$D"; exit 1; }
+  printf '# Added by MoveMyBox, removed by "movemybox authorize HOST --remove"\n%s ALL=(root) NOPASSWD: %s/copia-programmata ""\n' "$utente" "$D" > "$regola"
+  chmod 440 "$regola"; visudo -cqf "$regola" || { echo "sudo does not accept the rule: nothing was changed." >&2; rm -rf "$D"; exit 1; }
   mv "$regola" "$S"
 fi
-echo "Autorizzato: $utente può lanciare solo $D/copia-programmata"
+echo "Authorized: $utente can run only $D/copia-programmata"

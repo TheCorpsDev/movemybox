@@ -12,14 +12,14 @@ ok() { echo "ok   $*"; }; no() { echo "NO   $*"; exit 1; }
 trap 'no "riga $LINENO"' ERR
 D=~/.local/share/movemybox; C=~/.local/bin/movemybox; cd ~
 
-tar -xzf /w/dist/movemybox-comandi.tar.gz; movemybox/installa.sh > uscita; grep -q 'terminale nuovo' uscita; ok "installata dal pacchetto, senza privilegi"
-rm -rf movemybox; bash -lc 'movemybox' | grep -q '^Uso: movemybox'; ok "il comando va in un terminale nuovo, anche tolta la cartella scaricata"
-{ "$C" elenco 2>&1 || true; } | grep -q 'prima «movemybox prepara»' || no "senza chiave non lo spiega"
-"$C" prepara > uscita 2>&1; grep -q '^Pronto' uscita; [ -x "$D/strumenti/restic" ]; "$C" elenco > /dev/null; ok "strumenti scaricati nella cartella comune, chiave creata"
+tar -xzf /w/dist/movemybox-comandi.tar.gz; movemybox/install.sh > uscita; grep -q 'new terminal' uscita; ok "installata dal pacchetto, senza privilegi"
+rm -rf movemybox; bash -lc 'movemybox' | grep -q '^Usage: movemybox'; ok "il comando va in un terminale nuovo, anche tolta la cartella scaricata"
+{ "$C" list 2>&1 || true; } | grep -q "run 'movemybox setup' first" || no "senza chiave non lo spiega"
+"$C" setup > uscita 2>&1; grep -q '^Ready' uscita; [ -x "$D/strumenti/restic" ]; "$C" list > /dev/null; "$C" elenco > /dev/null; ok "strumenti scaricati nella cartella comune, chiave creata"
 prima=$(sha256sum < ~/.config/vps-trasloco/chiave)
 
 # Il programma per Windows: stesso script, stessi byte in coda, linea aperta.
-tar -C /w -czf motore.tar.gz --exclude=__pycache__ movemybox installa.sh versione lib interfaccia
+tar -C /w -czf motore.tar.gz --exclude=__pycache__ movemybox install.sh versione lib interfaccia
 mkfifo linea; bash -s < linea > racconto 2> guasto & exec 7> linea
 { cat /w/programma/src-tauri/src/avvio.sh; echo "parte $(stat -c %s motore.tar.gz) 8790"; cat motore.tar.gz; } >&7
 for _ in $(seq 50); do grep -q aperta racconto && break; sleep 0.1; done
@@ -34,8 +34,8 @@ mkdir -p finto; PATH_VUOTO=$PWD/finto; for c in bash id getent awk mktemp head t
 { cat /w/programma/src-tauri/src/avvio.sh; echo "parte 20 8790"; echo 'touch ~/pericolo #####'; echo 'touch ~/pericolo'; } | PATH=$PATH_VUOTO bash -s > racconto
 grep -q '"tipo":"pezzi","cosa":"curl bunzip2"' racconto || no "$(cat racconto)"; [ ! -e ~/pericolo ]; ok "dice cosa manca e non esegue ciò che segue"
 
-for v in a b c d; do rm -rf altra; mkdir altra; tar -xzf motore.tar.gz -C altra; echo "# $v" >> altra/movemybox; altra/installa.sh > /dev/null; done
-[ "$(find "$D/versioni" -mindepth 1 -maxdepth 1 | wc -l)" = 3 ]; tail -1 "$(readlink -f "$C")" | grep -q '# d'; "$C" elenco > /dev/null; ok "aggiornamento: vale l'ultima, restano tre versioni, strumenti conservati"
-"$D/attuale/installa.sh" --togli-comando; echo mio > "$C"; if altra/installa.sh > /dev/null 2>&1; then no "ha coperto un comando altrui"; fi; [ "$(cat "$C")" = mio ]; altra/installa.sh --rimuovi > /dev/null; [ "$(cat "$C")" = mio ]; ok "un comando di altri con lo stesso nome non si tocca"
+for v in a b c d; do rm -rf altra; mkdir altra; tar -xzf motore.tar.gz -C altra; echo "# $v" >> altra/movemybox; altra/install.sh > /dev/null; done
+[ "$(find "$D/versioni" -mindepth 1 -maxdepth 1 | wc -l)" = 3 ]; tail -1 "$(readlink -f "$C")" | grep -q '# d'; "$C" list > /dev/null; ok "aggiornamento: vale l'ultima, restano tre versioni, strumenti conservati"
+"$D/attuale/install.sh" --remove-command; echo mio > "$C"; if altra/install.sh > /dev/null 2>&1; then no "ha coperto un comando altrui"; fi; [ "$(cat "$C")" = mio ]; altra/install.sh --uninstall > /dev/null; [ "$(cat "$C")" = mio ]; ok "un comando di altri con lo stesso nome non si tocca"
 [ ! -e "$D" ]; [ "$(sha256sum < ~/.config/vps-trasloco/chiave)" = "$prima" ]; [ -s ~/vps-copie/vps/config ]; ok "rimosso tutto, copie e chiave intatte"
 echo "PROVA SUPERATA"

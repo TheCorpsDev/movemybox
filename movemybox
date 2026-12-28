@@ -16,32 +16,32 @@ SERVER_V=0.15.0; SERVER_SHA=822130564b73701666dfd0d465f8c3715651544595f984f80a56
 
 aiuto() {
   cat <<'A'
-Uso: movemybox COMANDO
+Usage: movemybox COMMAND
 
-  interfaccia           apre MoveMyBox nel browser (solo su questo PC)
-  prepara               scarica gli strumenti e crea la chiave (una volta sola)
-  salva HOST            copia tutta la VPS sul PC; ferma i servizi per pochi minuti
-        --solo-caldo    non ferma nulla: utile per portarsi avanti
-        --lascia-spenta per un trasloco: i servizi non ripartono più, se la copia è buona
-        --programmata   senza domande: serve prima «autorizza»
-  autorizza HOST        permette le copie programmate senza password (--togli lo annulla)
-  sposta CARTELLA       porta le copie in un'altra cartella, per esempio 'D:\Copie VPS'
-  tieni N|tutte         quante copie complete conservare dopo ogni salvataggio
-  elenco                mostra le copie salvate
-  controlla             rilegge tutte le copie e cerca errori
-  ripristina IP         riscrive la VPS nuova, avviata in emergenza
-        --copia CODICE  una copia precisa, invece dell'ultima
-        --rifai         riscrive anche un ripristino già fatto
-        --solo-controllo guarda se la macchina va bene, senza cambiare nulla
-  accendi HOST          avvia i servizi sulla VPS ripristinata
-  verifica HOST         confronta la VPS ripristinata con quella di partenza
-        --indirizzo IP  per «accendi» e «verifica»: HOST ora sta a questo indirizzo
+  ui                    opens MoveMyBox in the browser (on this PC only)
+  setup                 downloads the tools and creates the key (once)
+  save HOST             copies the whole VPS to the PC; stops the services for a few minutes
+        --live-only     stops nothing: useful to get ahead
+        --leave-off     for a move: the services stay off afterwards, if the copy is good
+        --scheduled     asks nothing: needs 'authorize' first
+  authorize HOST        allows scheduled copies without a password (--remove undoes it)
+  move-copies FOLDER    moves the copies to another folder, for example 'D:\VPS copies'
+  keep N|all            how many full copies to keep after each save
+  list                  shows the saved copies
+  check                 reads all the copies back and looks for errors
+  restore IP            rewrites the new VPS, booted in rescue mode
+        --copy CODE     a specific copy, instead of the latest one
+        --redo          rewrites a restore that was already done
+        --check-only    checks whether the machine is suitable, without changing anything
+  start HOST            starts the services on the restored VPS
+  verify HOST           compares the restored VPS with the original
+        --address IP    for 'start' and 'verify': HOST is now at this address
 
-HOST è un nome di ~/.ssh/config o utente@indirizzo.
+HOST is a name in ~/.ssh/config or user@address.
 A
 }
 dico()   { printf '\n\033[1m%s\033[0m\n' "$*"; }
-errore() { echo "ERRORE: $*" >&2; exit 1; }
+errore() { echo "ERROR: $*" >&2; exit 1; }
 
 TMP=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/movemybox.XXXXXX")
 HOST=""; REMOTA=""; PID_SERVER=""; PID_BATTITO=""
@@ -64,19 +64,19 @@ percorso() { # come lo chiama Windows, se sta su un suo disco
 }
 serve_disco() { # un disco che non c'è non deve sembrare una cartella vuota
   [[ "$1" =~ ^/mnt/([a-z])(/|$) ]] || return 0
-  mountpoint -q "/mnt/${BASH_REMATCH[1]}" || errore "il disco ${BASH_REMATCH[1]^^}: non è collegato: non trovo $(percorso "$1")."
+  mountpoint -q "/mnt/${BASH_REMATCH[1]}" || errore "drive ${BASH_REMATCH[1]^^}: is not connected: cannot find $(percorso "$1")."
 }
 serve_chiave() {
   serve_disco "$COPIE"
-  [ -s "$CHIAVE" ] || errore "manca la chiave: lancia prima «movemybox prepara»."
-  [ -x "$STRUMENTI/restic" ] && [ -x "$STRUMENTI/rest-server" ] || errore "mancano gli strumenti: lancia prima «movemybox prepara»."
+  [ -s "$CHIAVE" ] || errore "the key is missing: run 'movemybox setup' first."
+  [ -x "$STRUMENTI/restic" ] && [ -x "$STRUMENTI/rest-server" ] || errore "the tools are missing: run 'movemybox setup' first."
 }
 # TMPDIR: /tmp può essere in RAM, e la rilettura vi terrebbe tutto l'indice.
 locale() { TMPDIR=/var/tmp RESTIC_PASSWORD_FILE="$CHIAVE" "$STRUMENTI/restic" -r "$COPIE/vps" "$@"; }
 
 apri() { # apre la connessione e porta sulla macchina gli script
   HOST=$1
-  "${SSH[@]}" "$HOST" true || errore "non riesco a collegarmi a $HOST."
+  "${SSH[@]}" "$HOST" true || errore "cannot connect to $HOST."
   REMOTA=$("${SSH[@]}" "$HOST" 'umask 077; mktemp -d /var/tmp/vps-trasloco.XXXXXX')
   tar -C "$QUI/lib" -cf - . -C "$STRUMENTI" restic | "${SSH[@]}" "$HOST" "tar -xf - -C '$REMOTA' --no-same-owner"
 }
@@ -98,9 +98,9 @@ collega_copie() { # rende raggiungibili le copie del PC dalla macchina remota
     --append-only --htpasswd-file "$TMP/htpasswd" > "$TMP/server.log" 2>&1 &
   PID_SERVER=$!
   for _ in $(seq 50); do [ -S "$TMP/server" ] && break; sleep 0.1; done
-  [ -S "$TMP/server" ] || errore "il server delle copie non parte: $(tail -1 "$TMP/server.log")"
+  [ -S "$TMP/server" ] || errore "the copy server does not start: $(tail -1 "$TMP/server.log")"
   porta=$("${SSH[@]}" -O forward -R "127.0.0.1:0:$TMP/server" "$HOST")
-  [[ "$porta" =~ ^[0-9]+$ ]] || errore "il tunnel SSH non si apre."
+  [[ "$porta" =~ ^[0-9]+$ ]] || errore "the SSH tunnel does not open."
   FILE_SEGRETI=$("${SSH[@]}" "$HOST" 'umask 077; mktemp /dev/shm/vps-trasloco.XXXXXX')
   {
     printf 'RESTIC_REPOSITORY=%s\n' "rest:http://$utente:$pass@127.0.0.1:$porta/vps/"
@@ -114,7 +114,7 @@ collega_copie() { # rende raggiungibili le copie del PC dalla macchina remota
 inventario_salvato() { # estrae dal PC l'inventario di una copia: COPIA CARTELLA
   mkdir -p "$2"
   locale --quiet --no-lock restore "$1:/var/lib/vps-trasloco/inventario" --target "$2"
-  [ -s "$2/disco.txt" ] || errore "la copia $1 non contiene l'inventario."
+  [ -s "$2/disco.txt" ] || errore "copy $1 does not contain the inventory."
 }
 
 ultima_copia() { # ultima_copia ETICHETTA: il codice della più recente
@@ -124,73 +124,73 @@ ultima_copia() { # ultima_copia ETICHETTA: il codice della più recente
 
 prepara() {
   serve_disco "$COPIE"
-  [ ! -s "$CONF/cartella" ] || [ -n "${MOVEMYBOX_COPIE:-}" ] || [ -e "$COPIE/vps/config" ] || errore "le copie dovrebbero stare in $(percorso "$COPIE"), ma lì non ci sono più."
+  [ ! -s "$CONF/cartella" ] || [ -n "${MOVEMYBOX_COPIE:-}" ] || [ -e "$COPIE/vps/config" ] || errore "the copies should be in $(percorso "$COPIE"), but they are no longer there."
   mkdir -p "$STRUMENTI" "$COPIE" "$(dirname "$CHIAVE")"; chmod 700 "$COPIE" "$(dirname "$CHIAVE")"
   if ! echo "$RESTIC_SHA  $STRUMENTI/restic" | sha256sum -c --status 2>/dev/null; then
-    dico "Scarico restic $RESTIC_V"
+    dico "Downloading restic $RESTIC_V"
     curl -fsSL "https://github.com/restic/restic/releases/download/v$RESTIC_V/restic_${RESTIC_V}_linux_amd64.bz2" | bunzip2 > "$STRUMENTI/restic"
   fi
   if ! echo "$SERVER_SHA  $STRUMENTI/rest-server" | sha256sum -c --status 2>/dev/null; then
-    dico "Scarico rest-server $SERVER_V"
+    dico "Downloading rest-server $SERVER_V"
     curl -fsSL "https://github.com/restic/rest-server/releases/download/v$SERVER_V/rest-server_${SERVER_V}_linux_amd64.tar.gz" \
       | tar -xzf - -O "rest-server_${SERVER_V}_linux_amd64/rest-server" > "$STRUMENTI/rest-server"
   fi
   printf '%s  %s\n' "$RESTIC_SHA" "$STRUMENTI/restic" "$SERVER_SHA" "$STRUMENTI/rest-server" | sha256sum -c --quiet \
-    || errore "strumenti scaricati non integri."
+    || errore "the downloaded tools are corrupted."
   chmod +x "$STRUMENTI/restic" "$STRUMENTI/rest-server"
   if [ ! -s "$CHIAVE" ]; then
-    [ ! -e "$COPIE/vps/config" ] || errore "in $COPIE ci sono già copie, ma manca la loro chiave ($CHIAVE)."
+    [ ! -e "$COPIE/vps/config" ] || errore "$COPIE already contains copies, but their key is missing ($CHIAVE)."
     (umask 077; openssl rand -base64 33 > "$CHIAVE")
-    dico "Ho creato la chiave delle copie in $CHIAVE"
-    echo "Salvala ORA nel gestore di password: senza, le copie non si aprono più."
+    dico "Created the key of the copies in $CHIAVE"
+    echo "Save it NOW in your password manager: without it, the copies never open again."
   fi
   [ -e "$COPIE/vps/config" ] || locale init --quiet
-  echo "Pronto. Copie in $(percorso "$COPIE")"
+  echo "Ready. Copies in $(percorso "$COPIE")"
 }
 
 salva() {
-  local modo=completo programmata=""; HOST_ARG=${1:?Uso: movemybox salva HOST}; shift
+  local modo=completo programmata=""; HOST_ARG=${1:?Usage: movemybox save HOST}; shift
   while [ $# -gt 0 ]; do case $1 in
-    --solo-caldo) modo='solo-caldo';;
-    --lascia-spenta) modo=trasloco;;
-    --programmata) programmata=si;;
-    *) errore "opzione sconosciuta: $1";; esac; shift; done
-  [ -z "$programmata" ] || [ "$modo" = completo ] || errore "una copia programmata è sempre completa."
+    --live-only|--solo-caldo) modo='solo-caldo';;
+    --leave-off|--lascia-spenta) modo=trasloco;;
+    --scheduled|--programmata) programmata=si;;
+    *) errore "unknown option: $1";; esac; shift; done
+  [ -z "$programmata" ] || [ "$modo" = completo ] || errore "a scheduled copy is always a full one."
   serve_chiave
   if [ "$modo" != solo-caldo ] && [ -z "$programmata" ] && [ "${MOVEMYBOX_SI:-}" != si ]; then
     if [ "$modo" = trasloco ]; then
-      echo "Alla fine fermo tutti i servizi di $HOST_ARG e NON li riaccendo: i siti restano"
-      echo "irraggiungibili finché non accendi la VPS nuova, o di nuovo questa."
+      echo "At the end all the services of $HOST_ARG are stopped and NOT started again: the sites"
+      echo "stay unreachable until you start the new VPS, or this one again."
     else
-      echo "Alla fine fermo tutti i servizi di $HOST_ARG per la copia finale: i siti"
-      echo "saranno irraggiungibili per qualche minuto (mai oltre ${FERMO_MAX:-20}), poi ripartono da soli."
+      echo "At the end all the services of $HOST_ARG are stopped for the final copy: the sites"
+      echo "will be unreachable for a few minutes (never more than ${FERMO_MAX:-20}), then they start again by themselves."
     fi
-    read -rp "Scrivi «si» per continuare: " r; [ "$r" = si ] || errore "annullato."
+    read -rp "Type 'yes' to continue: " r; [ "$r" = yes ] || errore "cancelled."
   fi
   # Nessuno davanti allo schermo: ciò che farebbe una domanda deve fallire subito.
   [ -z "$programmata" ] || SSH+=(-o BatchMode=yes -o ConnectTimeout=30)
-  exec 9> "$COPIE/.in-uso"; flock -n 9 || errore "c'è già un salvataggio in corso."
+  exec 9> "$COPIE/.in-uso"; flock -n 9 || errore "a save is already running."
   # Un salvataggio interrotto lascia il suo blocco: qui lavoriamo solo noi.
   locale --quiet unlock --remove-all
   apri "$HOST_ARG"
   [ "$modo" != trasloco ] || batti
   collega_copie
   if [ -n "$programmata" ]; then
-    lancia_programmata || errore "salvataggio non riuscito. Se i servizi erano spenti, la VPS li riaccende da sola."
+    lancia_programmata || errore "the save failed. If the services were off, the VPS starts them again by itself."
   else
     da_root salva.sh "$FILE_SEGRETI" "$modo" \
-      || errore "salvataggio non riuscito. Se i servizi erano spenti, la VPS li riaccende da sola."
+      || errore "the save failed. If the services were off, the VPS starts them again by itself."
   fi
-  [ "$modo" != solo-caldo ] || { dico "Copia a servizi accesi salvata."; return; }
-  local id; id=$(ultima_copia freddo); [ -n "$id" ] || errore "la copia finale non risulta salvata."
-  dico "Rileggo la copia sul PC per controllarla"
+  [ "$modo" != solo-caldo ] || { dico "Copy with the services running saved."; return; }
+  local id; id=$(ultima_copia freddo); [ -n "$id" ] || errore "the final copy was not saved."
+  dico "Reading the copy back on the PC to check it"
   locale check --read-data
   # Solo adesso è «buona»: il ripristino non guarda le altre. Le copie a caldo e
   # quelle di salvataggi falliti non servono più.
   locale --quiet tag --remove freddo --add buona "$id"
   id=$(ultima_copia buona)
   locale --quiet forget --tag trasloco,caldo --tag trasloco,freddo --unsafe-allow-remove-all
-  dico "Copia $id pronta"
+  dico "Copy $id is ready"
   locale stats --mode raw-data latest | grep -E 'Total Size' || true
   [ "$modo" != trasloco ] || conferma_spenta
   sfoltisci
@@ -205,16 +205,16 @@ conferma_spenta() { # la copia è buona: la VPS di partenza può restare spenta
   "${SSH[@]}" "$HOST" "echo buona > '$SEGNALE'"
   for _ in $(seq 30); do
     case $("${SSH[@]}" "$HOST" 'cat /run/vps-trasloco/stato') in
-      spenta) dico "VPS di partenza lasciata spenta"; echo "Per tornare indietro: movemybox accendi $HOST_ARG"; return;;
+      spenta) dico "Original VPS left off"; echo "To go back: movemybox start $HOST_ARG"; return;;
       riaccesa) break;;
     esac; sleep 1
   done
-  errore "la copia è buona, ma i servizi di $HOST_ARG sono ripartiti: ciò che scrivono da adesso non è nella copia."
+  errore "the copy is good, but the services of $HOST_ARG have started again: what they write from now on is not in the copy."
 }
 
 lancia_programmata() { # il solo comando che la VPS lascia partire senza password
-  "${SSH[@]}" "$HOST" "test -r $AUTORIZZATO/versione" || errore "$HOST_ARG non ha ancora autorizzato le copie programmate: lancia «movemybox autorizza $HOST_ARG»."
-  [ "$("${SSH[@]}" "$HOST" "cat $AUTORIZZATO/versione")" = "$(versione_comando)" ] || echo "Sulla VPS c'è il comando di una versione precedente: per aggiornarlo, «movemybox autorizza $HOST_ARG»."
+  "${SSH[@]}" "$HOST" "test -r $AUTORIZZATO/versione" || errore "$HOST_ARG has not authorized scheduled copies yet: run 'movemybox authorize $HOST_ARG'."
+  [ "$("${SSH[@]}" "$HOST" "cat $AUTORIZZATO/versione")" = "$(versione_comando)" ] || echo "The VPS has the command of an earlier version: to update it, run 'movemybox authorize $HOST_ARG'."
   local t=(); [ -t 0 ] && t=(-t)
   # Il file dei segreti si apre e sparisce subito; Ctrl+C arriva fino di là dal terminale.
   # shellcheck disable=SC2029
@@ -223,71 +223,72 @@ lancia_programmata() { # il solo comando che la VPS lascia partire senza passwor
 versione_comando() { (cd "$QUI/lib" && cat copia-programmata salva.sh inventario.sh comune.sh; echo "$RESTIC_SHA") | sha256sum | cut -c1-12; }
 
 autorizza() {
-  local h=${1:?Uso: movemybox autorizza HOST [--togli]}
+  local h=${1:?Usage: movemybox authorize HOST [--remove]}
   serve_chiave
-  if [ "${2:-}" = --togli ]; then apri "$h"; da_root autorizza.sh togli; return; fi
+  if [[ "${2:-}" =~ ^--(remove|togli)$ ]]; then apri "$h"; da_root autorizza.sh togli; return; fi
   apri "$h"
   da_root autorizza.sh metti "$(printf %s "$(cat "$CHIAVE")" | sha256sum | cut -d' ' -f1)" "$(versione_comando)"
   # Come farà la copia programmata: senza domande. Se qui passa, passerà anche allora.
   local io; io=$("${SSH[@]}" "$HOST" 'id -un')
   # shellcheck disable=SC2086
   ssh ${MOVEMYBOX_SSH_OPZIONI:-} -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=30 "$h" true < /dev/null \
-    || errore "la VPS è a posto, ma per collegarmi serve una password: per le copie programmate usa una chiave SSH."
-  echo "Pronto: le copie programmate di $h partono da sole, come $io."
+    || errore "the VPS is fine, but connecting to it needs a password: for scheduled copies use an SSH key."
+  echo "Ready: the scheduled copies of $h start by themselves, as $io."
 }
 
-quante() { local n; n=$(cat "$CONF/tieni" 2>/dev/null || true); [[ "$n" =~ ^[1-9][0-9]{0,2}$ ]] && echo "$n" || echo tutte; }
+quante() { local n; n=$(cat "$CONF/tieni" 2>/dev/null || true); [[ "$n" =~ ^[1-9][0-9]{0,2}$ ]] && echo "$n" || echo all; }
 tieni() {
-  [[ "${1:-}" =~ ^([1-9][0-9]{0,2}|tutte)$ ]] || errore "scrivi quante copie tenere, oppure «tutte»."
+  [ "${1:-}" != tutte ] || set -- all
+  [[ "${1:-}" =~ ^([1-9][0-9]{0,2}|all)$ ]] || errore "say how many copies to keep, or 'all'."
   mkdir -p "$CONF"; echo "$1" > "$CONF/tieni"
-  echo "Dopo ogni salvataggio restano: $1."
+  echo "Copies kept after each save: $1."
 }
 sfoltisci() { # toglie le copie più vecchie. Solo dopo una copia buona, e mai quella
-  local n; n=$(quante); [ "$n" != tutte ] || return 0
-  dico "Tengo le ultime $n copie"
+  local n; n=$(quante); [ "$n" != all ] || return 0
+  dico "Keeping the latest $n copies"
   locale --quiet forget --tag trasloco,buona --group-by host --keep-last "$n" --prune \
-    || echo "ATTENZIONE, la copia nuova è a posto, ma non sono riuscito a togliere le più vecchie."
+    || echo "WARNING: the new copy is fine, but the oldest ones could not be removed."
 }
 
 sposta() {
-  local a=${1:?Uso: movemybox sposta CARTELLA} da=$COPIE
-  [ -z "${MOVEMYBOX_COPIE:-}" ] || errore "la cartella è fissata da MOVEMYBOX_COPIE: togli prima quella variabile."
+  local a=${1:?Usage: movemybox move-copies FOLDER} da=$COPIE
+  [ -z "${MOVEMYBOX_COPIE:-}" ] || errore "the folder is set by MOVEMYBOX_COPIE: remove that variable first."
   if [[ "$a" =~ ^([A-Za-z]):[\\/]*(.*)$ ]]; then a=/mnt/${BASH_REMATCH[1],,}/${BASH_REMATCH[2]//\\//}; fi
-  [[ "$a" = /* ]] || errore "serve il percorso completo, per esempio D:\\Copie VPS"
+  [[ "$a" = /* ]] || errore "the full path is needed, for example D:\\VPS copies"
   a=$(realpath -m "$a"); da=$(realpath -m "$da")
   serve_disco "$a"; serve_chiave
-  [ "$a" != "$da" ] || errore "le copie sono già lì."
-  [[ "$a/" != "$da/"* && "$da/" != "$a/"* ]] || errore "una cartella non può stare dentro l'altra."
-  [[ ! "$a" =~ ^/mnt/[a-z]$ ]] || errore "scegli una cartella, non tutto il disco."
+  [ "$a" != "$da" ] || errore "the copies are already there."
+  [[ "$a/" != "$da/"* && "$da/" != "$a/"* ]] || errore "one folder cannot be inside the other."
+  [[ ! "$a" =~ ^/mnt/[a-z]$ ]] || errore "choose a folder, not the whole drive."
   # Va bene vuota, con questo stesso archivio, o con una copia rimasta a metà: «config» arriva per ultimo.
   if [ -n "$(ls -A "$a/vps" 2>/dev/null)" ]; then
     if [ -e "$a/vps/config" ]; then cmp -s "$da/vps/config" "$a/vps/config"; else [ -d "$a/vps/data" ]; fi \
-      || errore "in $(percorso "$a") c'è già qualcos'altro: scegli un'altra cartella."
+      || errore "$(percorso "$a") already contains something else: choose another folder."
   fi
-  exec 9> "$da/.in-uso"; flock -n 9 || errore "c'è un salvataggio in corso."
-  mkdir -p "$a" || errore "non riesco a creare $(percorso "$a")."
-  dico "Copio in $(percorso "$a")"
+  exec 9> "$da/.in-uso"; flock -n 9 || errore "a save is running."
+  mkdir -p "$a" || errore "cannot create $(percorso "$a")."
+  dico "Copying to $(percorso "$a")"
   python3 "$QUI/lib/sposta.py" "$da/vps" "$a/vps"
   COPIE=$a
-  dico "Rileggo le copie nella cartella nuova"
+  dico "Reading the copies back in the new folder"
   locale check --read-data
-  printf '%s\r\n' "Qui ci sono le copie di una VPS fatte con MoveMyBox." "" \
-    "Sono cifrate: si aprono solo con MoveMyBox e con la loro chiave, che NON è in questa cartella." \
-    "Non rinominare e non cancellare nulla qui dentro: ogni copia usa anche i file di quelle prima." > "$a/LEGGIMI.txt"
+  printf '%s\r\n' "This folder holds the copies of a VPS made with MoveMyBox." "" \
+    "They are encrypted: they open only with MoveMyBox and with their key, which is NOT in this folder." \
+    "Do not rename or delete anything in here: each copy also uses the files of the earlier ones." > "$a/README.txt"
   printf '%s\n' "$a" > "$CONF/.cartella"; mv "$CONF/.cartella" "$CONF/cartella"
-  dico "Le copie ora stanno in $(percorso "$a")"
-  echo "Quelle di prima sono ancora in $(percorso "$da"): MoveMyBox non le usa più."
+  dico "The copies are now in $(percorso "$a")"
+  echo "The previous ones are still in $(percorso "$da"): MoveMyBox no longer uses them."
 }
 
 ripristina() {
-  local ip=${1:?Uso: movemybox ripristina IP}; shift; local rifai="" solo=""; COPIA=""
+  local ip=${1:?Usage: movemybox restore IP}; shift; local rifai="" solo=""; COPIA=""
   while [ $# -gt 0 ]; do case $1 in
-    --copia) COPIA=${2:?}; shift 2;;
-    --rifai) rifai=si; shift;;
-    --solo-controllo) solo=si; shift;;
-    *) errore "opzione sconosciuta: $1";; esac; done
+    --copy|--copia) COPIA=${2:?}; shift 2;;
+    --redo|--rifai) rifai=si; shift;;
+    --check-only|--solo-controllo) solo=si; shift;;
+    *) errore "unknown option: $1";; esac; done
   serve_chiave
-  [ -n "$COPIA" ] || COPIA=$(ultima_copia buona); [ -n "$COPIA" ] || errore "non c'è nessuna copia completa."
+  [ -n "$COPIA" ] || COPIA=$(ultima_copia buona); [ -n "$COPIA" ] || errore "there is no full copy."
   [[ "$ip" == *@* ]] || ip=root@$ip
   # Il sistema di emergenza ha chiavi SSH sue e usa e getta. Se restassero tra
   # quelle note, dopo il riavvio SSH rifiuterebbe la VPS ripristinata, che allo
@@ -300,22 +301,22 @@ ripristina() {
   local t=(); [ -t 0 ] && t=(-t)
   # shellcheck disable=SC2029
   da_root_env() { "${SSH[@]}" "${t[@]}" "$HOST" "GIA_RIPRISTINATA=$rifai bash $REMOTA/ripristina.sh $*"; }
-  dico "Controllo la macchina nuova"
+  dico "Checking the new machine"
   da_root_env controlla "$REMOTA/inventario"
-  [ -z "$solo" ] || { echo "La macchina va bene. Non ho cambiato nulla."; return; }
-  echo "Copia da rimettere: $COPIA ($(sed -n 's/^nome=//p' "$TMP/inventario/sistema.txt"))"
+  [ -z "$solo" ] || { echo "The machine is suitable. Nothing was changed."; return; }
+  echo "Copy to restore: $COPIA ($(sed -n 's/^nome=//p' "$TMP/inventario/sistema.txt"))"
   if [ "${MOVEMYBOX_SI:-}" != si ]; then
-    echo; echo "TUTTO il contenuto di quel disco verrà cancellato."
-    read -rp "Per confermare riscrivi l'indirizzo della macchina nuova: " r
-    [ "$r" = "${ip#*@}" ] || errore "annullato: l'indirizzo non corrisponde."
+    echo; echo "EVERYTHING on that disk will be erased."
+    read -rp "To confirm, type the address of the new machine: " r
+    [ "$r" = "${ip#*@}" ] || errore "cancelled: the address does not match."
   fi
   collega_copie
   da_root_env esegui "$REMOTA/inventario" "$FILE_SEGRETI"
-  echo "Dopo il riavvio: movemybox accendi HOST, poi movemybox verifica HOST"
+  echo "After the reboot: movemybox start HOST, then movemybox verify HOST"
 }
 
 scheda() { # cosa serve sapere di una copia prima di ripristinarla
-  serve_chiave; local id=${1:-}; [ -n "$id" ] || id=$(ultima_copia buona); [ -n "$id" ] || errore "non c'è nessuna copia completa."
+  serve_chiave; local id=${1:-}; [ -n "$id" ] || id=$(ultima_copia buona); [ -n "$id" ] || errore "there is no full copy."
   inventario_salvato "$id" "$TMP/scheda"
   echo "copia=$id"; cat "$TMP/scheda/sistema.txt"
   grep -E '^(root_usati|avvio)=' "$TMP/scheda/disco.txt"
@@ -327,45 +328,46 @@ scheda() { # cosa serve sapere di una copia prima di ripristinarla
 altrove() { # altrove HOST IP: HOST si è trasferito a IP, ma ~/.ssh/config non lo sa ancora
   # La VPS ripristinata ha le chiavi SSH di quella di partenza: si controlla che siano
   # proprio quelle, cercandole con il nome di prima.
-  [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9.:-]*$ ]] || errore "indirizzo non valido: $2"
+  [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9.:-]*$ ]] || errore "invalid address: $2"
   # shellcheck disable=SC2086
   SSH+=(-o "HostName=$2" -o "HostKeyAlias=$(ssh ${MOVEMYBOX_SSH_OPZIONI:-} -G "$1" \
     | awk '$1=="hostkeyalias"{a=$2} $1=="hostname"{h=$2} $1=="port"{p=$2} END{print a ? a : p==22 ? h : "[" h "]:" p}')")
 }
 
 accendi() {
-  local h=${1:?Uso: movemybox accendi HOST}
-  [ "${2:-}" != --indirizzo ] || altrove "$h" "${3:?manca indirizzo}"
+  local h=${1:?Usage: movemybox start HOST}
+  [[ ! "${2:-}" =~ ^--(address|indirizzo)$ ]] || altrove "$h" "${3:?missing address}"
   apri "$h"; da_root accendi.sh
 }
 
 verifica() {
-  local h=${1:?Uso: movemybox verifica HOST}; shift; COPIA=""
+  local h=${1:?Usage: movemybox verify HOST}; shift; COPIA=""
   while [ $# -gt 0 ]; do case $1 in
-    --indirizzo) altrove "$h" "${2:?manca indirizzo}"; shift 2;;
+    --address|--indirizzo) altrove "$h" "${2:?missing address}"; shift 2;;
     *) COPIA=$1; shift;; esac; done
   serve_chiave; [ -n "$COPIA" ] || COPIA=$(ultima_copia buona)
   inventario_salvato "$COPIA" "$TMP/prima"
   apri "$h"
   da_root consegna.sh "$REMOTA/dopo"
   "${SSH[@]}" "$HOST" "tar -C '$REMOTA' -cf - dopo" | tar -C "$TMP" -xf -
-  dico "Confronto con la copia $COPIA"
+  dico "Comparing with copy $COPIA"
   bash "$QUI/lib/confronta.sh" "$TMP/prima" "$TMP/dopo"
 }
 
-case ${1:-aiuto} in
-  prepara) prepara;;
-  salva) shift; salva "$@";;
-  autorizza) shift; autorizza "$@";;
-  sposta) shift; sposta "$@";;
-  tieni) shift; tieni "$@";;
+# I nomi italiani sono quelli delle versioni fino alla 0.2.0: possono stare in cron.
+case ${1:-help} in
+  setup|prepara) prepara;;
+  save|salva) shift; salva "$@";;
+  authorize|autorizza) shift; autorizza "$@";;
+  move-copies|sposta) shift; sposta "$@";;
+  keep|tieni) shift; tieni "$@";;
   # Senza blocco: leggere l'elenco non deve disturbare un salvataggio in corso.
-  elenco) serve_chiave; if [ "${2:-}" = --json ]; then locale --no-lock snapshots --json; else locale --no-lock snapshots --compact; fi;;
-  scheda) shift; scheda "$@";;
-  interfaccia) shift; rm -rf "$TMP"; MOVEMYBOX_STRUMENTI=$STRUMENTI exec python3 "$QUI/interfaccia/server.py" "$@";;
-  controlla) serve_chiave; locale check --read-data;;
-  ripristina) shift; ripristina "$@";;
-  accendi) shift; accendi "$@";;
-  verifica) shift; verifica "$@";;
+  list|elenco) serve_chiave; if [ "${2:-}" = --json ]; then locale --no-lock snapshots --json; else locale --no-lock snapshots --compact; fi;;
+  info|scheda) shift; scheda "$@";;
+  ui|interfaccia) shift; rm -rf "$TMP"; MOVEMYBOX_STRUMENTI=$STRUMENTI exec python3 "$QUI/interfaccia/server.py" "$@";;
+  check|controlla) serve_chiave; locale check --read-data;;
+  restore|ripristina) shift; ripristina "$@";;
+  start|accendi) shift; accendi "$@";;
+  verify|verifica) shift; verifica "$@";;
   *) aiuto;;
 esac

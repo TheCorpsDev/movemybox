@@ -32,7 +32,7 @@ pub fn chiede(app: &AppHandle, installa: bool) {
             Ok(Some(_)) if !installata() => json!({ "stato": "copia" }),
             Ok(Some(nuova)) if installa => json!({ "stato": "errore", "testo": prendi(&app, &nuova).await }),
             Ok(Some(nuova)) => json!({ "stato": "pronta", "versione": nuova.version }),
-            Err(_) => json!({ "stato": "errore", "testo": "Non riesco a controllare: serve la connessione a Internet." }),
+            Err(_) => json!({ "stato": "errore", "testo": "The check failed: an Internet connection is needed." }),
         };
         stato.aggiorna.store(false, SeqCst);
         racconta(&app, finale);
@@ -82,8 +82,8 @@ async fn prendi(app: &AppHandle, nuova: &Update) -> String {
         .await;
     match scaricata {
         // Nel frattempo può essere partita una copia programmata.
-        Ok(_) if app.state::<Stato>().lavora.load(SeqCst) => "Nel frattempo è partita una copia: aggiorna quando ha finito.".into(),
-        Ok(byte) => nuova.install(byte).err().map_or(String::new(), |e| format!("Non sono riuscito ad aggiornare: {e}")),
-        Err(e) => format!("Non sono riuscito a scaricare la versione nuova: {e}"),
+        Ok(_) if app.state::<Stato>().lavora.load(SeqCst) => "A copy has started in the meantime: update when it has finished.".into(),
+        Ok(byte) => nuova.install(byte).err().map_or(String::new(), |e| format!("The update failed: {e}")),
+        Err(e) => format!("The new version could not be downloaded: {e}"),
     }
 }

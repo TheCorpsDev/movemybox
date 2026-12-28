@@ -12,13 +12,13 @@ prova() { # prova DESCRIZIONE ESITO_ATTESO TESTO_ATTESO MODIFICA
   local out r; out=$(bash "$QUI/../lib/confronta.sh" "$T/a" "$T/b"); r=$?
   if [ "$r" = "$2" ] && grep -qF -- "$3" <<<"$out"; then echo "ok   $1"; else echo "NO   $1 (uscita $r)"; echo "$out"; ESITO=1; fi
 }
-prova "identiche"                0 "Tutto corrisponde"           "true"
-prova "volume mancante"          1 "Volumi: differenze"          "sed -i /v2/d volumi.txt"
-prova "container spento"         1 "Container"                   "sed -i 's/running/exited/' container.txt"
-prova "spento che si è acceso"   1 "Container"                   "sed -i 's/exited/running/' container.txt"
-prova "tabella sparita"          1 "Tabelle dei database"        "sed -i /utenti/d database.txt"
-prova "tabella svuotata"         1 "svuotate"                    "sed -i 's/utenti|10/utenti|0/' database.txt"
+prova "identiche"                0 "Everything matches"           "true"
+prova "volume mancante"          1 "Volumes: differences"         "sed -i /v2/d volumi.txt"
+prova "container spento"         1 "Containers"                  "sed -i 's/running/exited/' container.txt"
+prova "spento che si è acceso"   1 "Containers"                  "sed -i 's/exited/running/' container.txt"
+prova "tabella sparita"          1 "Database tables"             "sed -i /utenti/d database.txt"
+prova "tabella svuotata"         1 "now empty"                    "sed -i 's/utenti|10/utenti|0/' database.txt"
 prova "righe in più: solo nota"  0 "public.log: 5 -> 7"          "sed -i 's/log|5/log|7/' database.txt"
-prova "sito in errore"           1 "Risposta dei siti"           "sed -i 's/200/502/' siti.txt"
-prova "Docker spento"            1 "non rilevati"                "rm container.txt immagini.txt volumi.txt database.txt siti.txt"
+prova "sito in errore"           1 "Site responses"              "sed -i 's/200/502/' siti.txt"
+prova "Docker spento"            1 "not detected"                "rm container.txt immagini.txt volumi.txt database.txt siti.txt"
 exit $ESITO

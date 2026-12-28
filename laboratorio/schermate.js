@@ -3,10 +3,10 @@ const { chromium } = require(process.env.PLAYWRIGHT), fs = require('fs');
 const [, , url, fuori, ...volute] = process.argv, conf = f => `${process.env.CONF}/${f}`;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME }), errori = [];
-  const contesto = await b.newContext({ locale: 'it-IT', viewport: { width: 1000, height: 820 }, deviceScaleFactor: 2 }), p = await contesto.newPage();
+  const contesto = await b.newContext({ locale: 'en-GB', viewport: { width: 1000, height: 820 }, deviceScaleFactor: 2 }), p = await contesto.newPage();
   p.setDefaultTimeout(60000); p.on('pageerror', e => errori.push(e.message)); p.on('console', m => m.type() === 'error' && errori.push(m.text()));
   const c = (t, tag = 'button') => p.click(`${tag}:has-text("${t}")`), vedi = t => p.waitForSelector(`text=${t}`);
-  const password = async () => { await p.waitForSelector('.domanda input[type=password]'); await p.fill('.domanda input[type=password]', 'segreta'); await c('Continua'); };
+  const password = async () => { await p.waitForSelector('.domanda input[type=password]'); await p.fill('.domanda input[type=password]', 'segreta'); await c('Continue'); };
   const va = async dove => { await p.goto(url + (dove ? '#' + dove : '')); await p.reload(); await p.waitForSelector('h1'); await p.waitForTimeout(500); };
   const foto = async (nome, tutta) => { await p.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); }); await p.waitForTimeout(900); await p.screenshot({ path: `${fuori}/${nome}.png`, fullPage: !!tutta }); console.log('foto ' + nome); };
   const ieri = new Date(new Date().setHours(13, 22, 40)) / 1000 - 86400; // come l'ultima copia di finto-comando.py
@@ -36,17 +36,17 @@ const [, , url, fuori, ...volute] = process.argv, conf = f => `${process.env.CON
       scrivi('trasloco.json');
     },
     async giro() { // il trasloco intero, cliccando
-      scrivi('trasloco.json'); await va('trasloco'); await c('Passare adesso', 'button.porta'); await p.fill('#indirizzo', '203.0.113.7'); await c('Controlla la macchina'); await c('È lei, continua'); await password();
-      await vedi('La macchina va bene'); await foto('giro-1-controllo'); await c('Continua il trasloco'); await c('Fai la copia finale'); await vedi('resteranno spenti'); await foto('giro-2-domanda'); await c('Sì, fai la copia finale'); await password();
-      await p.waitForSelector('.ora:has-text("Copia finale")'); await foto('giro-3-copia'); await vedi('Copia finale pronta'); await foto('giro-4-pronta'); await c('Continua il trasloco'); await vedi('Riscrive 203.0.113.7'); await c('Ripristina', '.corpo button'); await c('È lei, continua'); await password();
-      await p.waitForSelector('.pericolosa'); await p.fill('.domanda input', '203.0.113.7'); await foto('conferma'); await c('Cancella e ripristina'); await vedi('VPS ripristinata'); await foto('giro-5-ripristinata'); await c('Continua il trasloco'); await p.click('.spunta'); await c('Accendi i servizi');
-      await password(); await vedi('Servizi accesi'); await foto('giro-6-accesi'); await c('Continua il trasloco'); await c('Verifica', '.corpo button'); await password(); await p.waitForSelector('.elenco'); await foto('giro-7-verifica'); await c('Continua il trasloco'); await vedi('Ricontrolla'); await p.waitForTimeout(3000); await foto('giro-8-dns');
-      await c('Continua', '.corpo button'); await c('Torna alla vecchia'); await p.click('dialog button:has-text("Riaccendi")'); await password(); await vedi('è di nuovo accesa'); await foto('giro-9-indietro'); await c('Continua il trasloco'); await vedi('Fai la copia finale'); scrivi('trasloco.json');
+      scrivi('trasloco.json'); await va('trasloco'); await c('Move to a new VPS now', 'button.porta'); await p.fill('#indirizzo', '203.0.113.7'); await c('Check the machine'); await c('That’s it, continue'); await password();
+      await vedi('The machine is suitable'); await foto('giro-1-controllo'); await c('Continue the move'); await c('Make the final copy'); await vedi('will stop and stay off'); await foto('giro-2-domanda'); await c('Yes, make the final copy'); await password();
+      await p.waitForSelector('.ora:has-text("Final copy")'); await foto('giro-3-copia'); await vedi('Final copy ready'); await foto('giro-4-pronta'); await c('Continue the move'); await vedi('Rewrites 203.0.113.7'); await c('Restore', '.corpo button'); await c('That’s it, continue'); await password();
+      await p.waitForSelector('.pericolosa'); await p.fill('.domanda input', '203.0.113.7'); await foto('conferma'); await c('Erase and restore'); await vedi('VPS restored'); await foto('giro-5-ripristinata'); await c('Continue the move'); await p.click('.spunta'); await c('Start the services');
+      await password(); await vedi('Services started'); await foto('giro-6-accesi'); await c('Continue the move'); await c('Verify', '.corpo button'); await password(); await p.waitForSelector('.elenco'); await foto('giro-7-verifica'); await c('Continue the move'); await vedi('Check again'); await p.waitForTimeout(3000); await foto('giro-8-dns');
+      await c('Continue', '.corpo button'); await c('Go back to the old one'); await p.click('dialog button:has-text("Start the old one again")'); await password(); await vedi('is on again'); await foto('giro-9-indietro'); await c('Continue the move'); await vedi('Make the final copy'); scrivi('trasloco.json');
     },
-    async salvataggio() { await stira([[3.5, 1.5], [9.2, 180], [11.3, 8], [1e6, 16]]); await va('salva'); await c('Comincia'); await c('Sì, salva tutto'); await password(); await p.waitForSelector('.avviso.ambra:has-text("fermi da")'); await p.waitForTimeout(3500); await foto("salvataggio"); await vedi('Copia pronta'); await foto('salvato'); await c('Torna all’inizio'); await vedi('Ultima copia'); await stira(); },
-    async verifica() { await stira([[1e6, 21]]); await va('verifica'); await c('Verifica', 'form button'); await password(); await p.waitForSelector('.elenco'); await foto('verifica'); await c('Torna all’inizio'); await vedi('Ultima copia'); },
-    async permesso() { scrivi('programmate.json'); await va('programmate'); await p.fill('#ora', '9.30'); await c('Attiva'); await password(); await vedi('Copie programmate attive'); await foto('permesso'); await c('Torna all’inizio'); await vedi('/Ogni domenica alle 09:30/'); await foto('dopo-permesso'); },
-    async spostamento() { await va('sposta'); await p.fill('#nome-cartella', 'Copie della VPS'); await c('Sposta le copie'); await vedi('Copie spostate'); await foto('spostate'); await c('Torna all’inizio'); await vedi('Ultima copia'); },
+    async salvataggio() { await stira([[3.5, 1.5], [9.2, 180], [11.3, 8], [1e6, 16]]); await va('salva'); await c('Begin'); await c('Yes, save everything'); await password(); await p.waitForSelector('.avviso.ambra:has-text("have been down for")'); await p.waitForTimeout(3500); await foto("salvataggio"); await vedi('Copy ready'); await foto('salvato'); await c('Back to home'); await vedi('Last copy'); await stira(); },
+    async verifica() { await stira([[1e6, 21]]); await va('verifica'); await c('Verify', 'form button'); await password(); await p.waitForSelector('.elenco'); await foto('verifica'); await c('Back to home'); await vedi('Last copy'); },
+    async permesso() { scrivi('programmate.json'); await va('programmate'); await p.fill('#ora', '9.30'); await c('Turn on'); await password(); await vedi('Scheduled copies are on'); await foto('permesso'); await c('Back to home'); await vedi('/Every Sunday at 09:30/'); await foto('dopo-permesso'); },
+    async spostamento() { await va('sposta'); await p.fill('#nome-cartella', 'Copies of the VPS'); await c('Move the copies'); await vedi('Copies moved'); await foto('spostate'); await c('Back to home'); await vedi('Last copy'); },
   };
   for (const nome of volute.length ? volute : Object.keys(scene)) { console.log('- ' + nome); await scene[nome](); }
   if (errori.length) { console.log('ERRORI NELLA PAGINA: ' + errori.join('; ')); process.exitCode = 1; }
