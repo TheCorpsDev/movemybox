@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fotografa l'interfaccia con dati inventati: nessuna VPS, nessuna copia, nessun file di questo PC.
 # Il motore gira con una home finta e con dischi di Windows finti, montati solo per lui.
-# Uso: laboratorio/schermate.sh CARTELLA [SCENA…]   (senza scene: tutte)
+# Uso: [LINGUA=it] laboratorio/schermate.sh CARTELLA [SCENA…]   (senza scene: tutte)
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 FUORI=$(realpath -m "${1:?Uso: schermate.sh CARTELLA [SCENA…]}"); shift; mkdir -p "$FUORI"

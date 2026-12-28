@@ -10,7 +10,7 @@ Le copie installate leggono `latest.json` dall'ultima versione pubblicata su Git
 4. Dopo il merge in `main`, pubblica i tre file senza cambiarne i nomi:
 
    ```bash
-   gh release create vX.Y.Z dist/MoveMyBox-installa.exe dist/latest.json dist/movemybox-comandi.tar.gz --title "MoveMyBox X.Y.Z" --notes "Cosa cambia"
+   gh release create vX.Y.Z dist/MoveMyBox-setup.exe dist/latest.json dist/movemybox-cli.tar.gz --title "MoveMyBox X.Y.Z" --notes "Cosa cambia"
    ```
 
 Non va segnata come «pre-release» né lasciata in bozza, altrimenti i programmi installati non la vedono.

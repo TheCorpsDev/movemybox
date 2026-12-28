@@ -30,7 +30,8 @@ VERSIONE = (QUI.parent / "versione").read_text().strip()
 APERTA = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"movemybox-interfaccia-{os.getuid()}.json"
 
 STATICI = {"/": ("index.html", "text/html; charset=utf-8"), "/stile.css": ("stile.css", "text/css; charset=utf-8"),
-           "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/icona.svg": ("icona.svg", "image/svg+xml"),
+           "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/lingue.js": ("lingue.js", "text/javascript; charset=utf-8"),
+           "/icona.svg": ("icona.svg", "image/svg+xml"),
            "/onest.woff2": ("onest.woff2", "font/woff2")}
 
 # Mai un trattino all'inizio: SSH lo prenderebbe per un'opzione.

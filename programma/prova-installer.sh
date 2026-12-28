@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installa dist/MoveMyBox-installa.exe su questo Windows, lo apre, lo disinstalla.
+# Installa dist/MoveMyBox-setup.exe su questo Windows, lo apre, lo disinstalla.
 # Usa le copie vere, ma le guarda soltanto. Si rifiuta se MoveMyBox è già installato.
 # Alla fine controlla che copie e chiave siano rimaste identiche. Circa 40 secondi.
 set -Eeuo pipefail
@@ -16,7 +16,7 @@ impronta() { { find "$COPIE" -printf '%p %s %T@ %m\n' | grep -v '/locks\b' | sor
 prima=$(impronta)
 via() { rm -f "$base/installa.exe"; if [ -x "$DATI/attuale/install.sh" ]; then "$DATI/attuale/install.sh" --uninstall > /dev/null; fi; }
 trap via EXIT
-cp dist/MoveMyBox-installa.exe "$base/installa.exe"
+cp dist/MoveMyBox-setup.exe "$base/installa.exe"
 
 fuori "\"$lavori\\installa.exe\" /S"
 [ -f "$app/movemybox.exe" ]; find "$menu" -iname 'MoveMyBox.lnk' | grep -q .

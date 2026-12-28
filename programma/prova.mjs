@@ -21,11 +21,12 @@ async function finche(cosa, guarda, secondi = 25) {
   for (const inizio = Date.now(); Date.now() - inizio < secondi * 1000; await sleep(120)) { const t = await Promise.resolve().then(guarda).catch(() => null); if (t) return t; }
   throw new Error("non succede: " + cosa);
 }
-function ambiente(altro = {}) {
-  if (modo !== "finestra" && !altro.finto) return { ...process.env, MOVEMYBOX_DISTRO: distro, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA}`, WEBVIEW2_USER_DATA_FOLDER: join(cartella, "webview") };
+function ambiente({ lingua = "en-GB", ...altro } = {}) { // la finestra prende la lingua da Windows: qui la si sceglie
+  const web = { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} --lang=${lingua}`, WEBVIEW2_USER_DATA_FOLDER: join(cartella, "webview") };
+  if (modo !== "finestra" && !altro.finto) return { ...process.env, ...web, MOVEMYBOX_DISTRO: distro };
   const linux = { MOVEMYBOX_COMANDO: `${progetto}/laboratorio/finto-comando.py`, MOVEMYBOX_COPIE: `${L}/copie`, MOVEMYBOX_CHIAVE: `${L}/chiave`, MOVEMYBOX_CONFIG_SSH: `${L}/ssh`, MOVEMYBOX_STRUMENTI: `${progetto}/strumenti`,
     XDG_DATA_HOME: `${L}/dati`, PYTHONDONTWRITEBYTECODE: "1", FINTO_PASSO: "0.7", ...altro }; delete linux.finto; delete linux.MOVEMYBOX_DISTRO;
-  return { ...process.env, ...linux, WSLENV: Object.keys(linux).join(":"), MOVEMYBOX_DISTRO: distro, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA}`, WEBVIEW2_USER_DATA_FOLDER: join(cartella, "webview"), ...(altro.MOVEMYBOX_DISTRO && { MOVEMYBOX_DISTRO: altro.MOVEMYBOX_DISTRO }) };
+  return { ...process.env, ...linux, WSLENV: Object.keys(linux).join(":"), MOVEMYBOX_DISTRO: distro, ...web, ...(altro.MOVEMYBOX_DISTRO && { MOVEMYBOX_DISTRO: altro.MOVEMYBOX_DISTRO }) };
 }
 async function apri(altro, ...argomenti) {
   const figlio = spawn(exe, argomenti, { env: ambiente(altro) }); let chiuso = false; figlio.on("exit", () => { chiuso = true; });
@@ -120,6 +121,12 @@ const PROVE = {
   },
   async "cerca una versione nuova"() {
     const f = await apri(); await finche("la risposta", () => js_versione(f), 40); console.log("     " + await js_versione(f)); await f.clic("Check for updates"); await finche("la risposta", () => js_versione(f), 40); await f.chiude(); assert.deepEqual(f.errori, []);
+  },
+  async "in italiano, se Windows è in italiano"() {
+    const f = await apri({ lingua: "it-IT", FINTO_PASSO: "0.3" }); await f.vedi("Ultima copia: ieri alle"); await f.scatta("italiano"); assert.equal(await f.js("document.documentElement.lang"), "it");
+    await f.clic("Salva di nuovo"); await f.clic("Comincia"); await f.clic("Sì, salva tutto"); await f.password(); await f.vedi("I siti sono fermi da"); f.chiudi(); await f.vedi("Fermare tutto e chiudere?"); await f.clic("Continua"); await f.vedi("Copia pronta", 40); await f.clic("Torna all’inizio");
+    await f.clic("Verifica"); await f.clic("Verifica"); await f.password(); await f.vedi("Pacchetti: 618 su 618"); await f.scatta("italiano-verifica"); await f.chiude(); assert.deepEqual(f.errori, []);
+    const g = await apri({ lingua: "it-IT", MOVEMYBOX_DISTRO: "non-esiste" }); await g.vedi("MoveMyBox non è partito"); await g.vedi("Riprova"); await g.chiude();
   },
   async "se il motore muore lo dice, e si riapre"() {
     const f = await apri(); await f.vedi("Last copy"); wsl(`for p in $(pgrep -f 'server.py --programma'); do grep -qz '^MOVEMYBOX_CHIAVE=${L}/chiave$' /proc/$p/environ && kill -9 $p; done`);

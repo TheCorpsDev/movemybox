@@ -10,14 +10,14 @@ Per ora: VPS Contabo con Ubuntu, avvio e dischi come quelli installati da Contab
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="immagini/inizio-scuro.png">
-    <img src="immagini/inizio-chiaro.png" width="640" alt="La finestra di MoveMyBox: data dell'ultima copia, copie programmate, dove stanno e quante tenerne">
+    <source media="(prefers-color-scheme: dark)" srcset="immagini/it/inizio-scuro.png">
+    <img src="immagini/it/inizio-chiaro.png" width="640" alt="La finestra di MoveMyBox: data dell'ultima copia, copie programmate, dove stanno e quante tenerne">
   </picture>
 </p>
 
-Finestra, comandi e messaggi sono in inglese. I nomi italiani dei comandi, usati fino alla versione 0.2.0, valgono ancora. Le schermate hanno dati inventati.
+La finestra è in italiano e in inglese, e segue la lingua di Windows o del browser. I comandi, ciò che scrivono e i «Dettagli tecnici» sono in inglese; i nomi italiani dei comandi, usati fino alla versione 0.2.0, valgono ancora. Le schermate hanno dati inventati.
 
-**Scarica:** [MoveMyBox per Windows](https://github.com/TheCorpsDev/movemybox/releases/latest/download/MoveMyBox-installa.exe) oppure [i soli comandi](https://github.com/TheCorpsDev/movemybox/releases/latest/download/movemybox-comandi.tar.gz).
+**Scarica:** [MoveMyBox per Windows](https://github.com/TheCorpsDev/movemybox/releases/latest/download/MoveMyBox-setup.exe) oppure [i soli comandi](https://github.com/TheCorpsDev/movemybox/releases/latest/download/movemybox-cli.tar.gz).
 
 ## Come funziona
 
@@ -26,7 +26,7 @@ Finestra, comandi e messaggi sono in inglese. I nomi italiani dei comandi, usati
 3. **Accendi** (`start`). Dopo il ripristino i servizi restano spenti, per non avere due VPS che mandano notifiche e lavorano insieme. Partono con un comando.
 4. **Verifica** (`verify`). Confronta pacchetti, servizi, container, immagini, volumi, righe di ogni tabella e risposta dei siti con quelli di partenza.
 
-Le copie stanno in `~/vps-copie`, o nella cartella che scegli con «Move»; la chiave in `~/.config/vps-trasloco/chiave`. `vps-trasloco` è il primo nome del progetto: resta nei percorsi interni e nell'etichetta delle copie, perché le copie già fatte dipendono da quello.
+Le copie stanno in `~/vps-copie`, o nella cartella che scegli con «Sposta»; la chiave in `~/.config/vps-trasloco/chiave`. `vps-trasloco` è il primo nome del progetto: resta nei percorsi interni e nell'etichetta delle copie, perché le copie già fatte dipendono da quello.
 
 **La chiave non è recuperabile: salvala nel gestore di password.** La copia contiene tutte le password della VPS e senza chiave non si apre più.
 
@@ -35,25 +35,25 @@ Le copie stanno in `~/vps-copie`, o nella cartella che scegli con «Move»; la c
 | | Programma per Windows | Solo comandi |
 | --- | --- | --- |
 | Per chi | Chi vuole una finestra che guida e spiega | Chi sta nel terminale |
-| Si installa con | `MoveMyBox-installa.exe` | `./install.sh` |
+| Si installa con | `MoveMyBox-setup.exe` | `./install.sh` |
 | Serve | Windows con WSL e Ubuntu: se mancano, il programma aiuta a installarli | Ubuntu, anche fuori da Windows |
 
 Il motore è lo stesso e copie, chiave e strumenti sono in comune: si possono avere tutti e due, uno solo, o cambiare idea.
 
 ### Programma per Windows
 
-`MoveMyBox-installa.exe` lo installa per l'utente, senza permessi di amministratore, con l'icona nel menu Start. Guida passo per passo, mostra a che punto è il lavoro e se in quel momento i siti sono accesi o fermi, e fa le domande quando servono (password, conferme).
+`MoveMyBox-setup.exe` lo installa per l'utente, senza permessi di amministratore, con l'icona nel menu Start. Guida passo per passo, mostra a che punto è il lavoro e se in quel momento i siti sono accesi o fermi, e fa le domande quando servono (password, conferme).
 
 - Finché un lavoro è in corso il PC non va in sospensione. Chiudendo la finestra chiede conferma, poi ferma il lavoro e rimette tutto a posto. Se il programma viene ucciso con i servizi spenti, la VPS li riaccende da sola.
 - Il motore gira dentro WSL: il programma ce lo porta e lo aggiorna da solo. Usa la distribuzione predefinita; per un'altra, la variabile di Windows `MOVEMYBOX_DISTRO`.
-- In «On this PC», «Terminal command» aggiunge o toglie anche il comando `movemybox`.
+- In «Su questo PC», «Comando nel terminale» aggiunge o toglie anche il comando `movemybox`.
 - Disinstallandolo da Windows, copie e chiave restano. Restano anche gli strumenti in WSL, che servono al comando: `~/.local/share/movemybox/attuale/install.sh --uninstall` toglie tutto, sempre tranne copie e chiave.
-- Cerca da solo le versioni nuove su GitHub e le installa solo quando premi «Update». Accetta solo file firmati con la chiave del progetto. Non manda nessun altro dato.
+- Cerca da solo le versioni nuove su GitHub e le installa solo quando premi «Aggiorna». Accetta solo file firmati con la chiave del progetto. Non manda nessun altro dato.
 - L'installer non ha un certificato di Windows: Windows può mostrare «PC protetto da Windows». Si continua da «Ulteriori informazioni», «Esegui comunque».
 
 ### Solo comandi
 
-Da `movemybox-comandi.tar.gz` oppure da questa cartella:
+Da `movemybox-cli.tar.gz` oppure da questa cartella:
 
 ```bash
 ./install.sh
@@ -65,7 +65,7 @@ Chi vuole la finestra senza il programma può aprirla nel browser con `movemybox
 
 ### Come si parlano
 
-La finestra non fa nulla di suo: lancia i comandi descritti qui sotto e ne mostra le scritte, che restano in «Technical details». La pagina risponde solo a questo PC e solo a chi ha un codice che cambia a ogni apertura. Le password passano alla VPS e non vengono scritte da nessuna parte. Serve solo Python 3, già presente in Ubuntu.
+La finestra non fa nulla di suo: lancia i comandi descritti qui sotto e ne mostra le scritte, che restano in «Dettagli tecnici». La pagina risponde solo a questo PC e solo a chi ha un codice che cambia a ogni apertura. Le password passano alla VPS e non vengono scritte da nessuna parte. Serve solo Python 3, già presente in Ubuntu.
 
 ## Prima volta
 
@@ -81,7 +81,7 @@ La finestra non fa nulla di suo: lancia i comandi descritti qui sotto e ne mostr
 
 Chiede conferma e la password di `sudo` della VPS. La prima copia è lunga, perché scarica tutto; le successive scaricano solo le differenze.
 
-<p align="center"><img src="immagini/salvataggio.png" width="640" alt="Salvataggio in corso: i passaggi fatti, quello attuale con il tempo che manca e un avviso perché i siti sono fermi"></p>
+<p align="center"><img src="immagini/it/salvataggio.png" width="640" alt="Salvataggio in corso: i passaggi fatti, quello attuale con il tempo che manca e un avviso perché i siti sono fermi"></p>
 
 Se il PC sparisce mentre i servizi sono spenti, la VPS se ne accorge in circa 30 secondi e li riaccende. Se si blocca anche lo script, al più tardi dopo 22 minuti ci pensa un timer impostato prima di fermarli.
 
@@ -97,7 +97,7 @@ Ogni copia aggiunge solo ciò che è cambiato. `./movemybox keep 5` conserva le 
 
 ### Copie programmate
 
-<p align="center"><img src="immagini/programmate.png" width="640" alt="Copie programmate: macchina, giorno, ora e cosa fare se il PC è spento"></p>
+<p align="center"><img src="immagini/it/programmate.png" width="640" alt="Copie programmate: macchina, giorno, ora e cosa fare se il PC è spento"></p>
 
 Dal programma per Windows si scelgono giorno e ora. Se il PC è acceso la copia parte da sola, in una finestra ridotta che alla fine si chiude; non accende e non sveglia il PC. All'inizio sono spente.
 
@@ -116,7 +116,7 @@ Una VPS autorizzata con una versione fino alla 0.2.0 usa ancora il comando di al
 
 ## Trasloco guidato
 
-<p align="center"><img src="immagini/trasloco.png" width="640" alt="Trasloco guidato: i passi già fatti, quello attuale e quelli che mancano"></p>
+<p align="center"><img src="immagini/it/trasloco.png" width="640" alt="Trasloco guidato: i passi già fatti, quello attuale e quelli che mancano"></p>
 
 È un percorso in cui la finestra dice cosa fare, lo fa dove può, controlla e passa al passo dopo. Si può chiudere e riprendere. Serve per tre cose:
 
@@ -124,7 +124,7 @@ Una VPS autorizzata con una versione fino alla 0.2.0 usa ancora il comando di al
 - **mettere in pausa** la VPS: ultima copia, poi si disdice;
 - **riprenderla** dalla copia, anche mesi dopo.
 
-Nella copia finale i servizi della VPS di partenza **restano spenti**, anche se si riavvia, così nessuno ci scrive più. Succede solo se la copia, riletta, è buona: se qualcosa va storto o il PC sparisce, la VPS li riaccende da sola in pochi minuti. Finché la vecchia esiste, «Go back to the old one» la riaccende.
+Nella copia finale i servizi della VPS di partenza **restano spenti**, anche se si riavvia, così nessuno ci scrive più. Succede solo se la copia, riletta, è buona: se qualcosa va storto o il PC sparisce, la VPS li riaccende da sola in pochi minuti. Finché la vecchia esiste, «Torna alla vecchia» la riaccende.
 
 I domini non li tocca: mostra dove portano e quali mancano ancora.
 
@@ -146,7 +146,7 @@ Con i comandi: `save vps --leave-off`, `restore IP --check-only`, `start vps --a
    ```
 
    Mostra il disco che verrà cancellato e chiede di riscrivere l'indirizzo per conferma.
-   <p align="center"><img src="immagini/conferma.png" width="640" alt="Conferma prima di cancellare il disco: mostra disco e contenuto e chiede di riscrivere l'indirizzo"></p>
+   <p align="center"><img src="immagini/it/conferma.png" width="640" alt="Conferma prima di cancellare il disco: mostra disco e contenuto e chiede di riscrivere l'indirizzo"></p>
 
 4. Riavvia la VPS (`reboot` nel sistema di emergenza). Da qui si entra con le chiavi SSH e le password di prima.
 5. Aggiorna i DNS dei tuoi domini e `HostName` in `~/.ssh/config`, poi:
@@ -159,7 +159,7 @@ Con i comandi: `save vps --leave-off`, `restore IP --check-only`, `start vps --a
    ./movemybox verify vps
    ```
 
-<p align="center"><img src="immagini/verifica.png" width="640" alt="Esito della verifica: pacchetti, servizi, container, siti e database corrispondono alla copia"></p>
+<p align="center"><img src="immagini/it/verifica.png" width="640" alt="Esito della verifica: pacchetti, servizi, container, siti e database corrispondono alla copia"></p>
 
 **Non disdire la VPS vecchia finché la verifica non corrisponde**, e tieni una seconda copia della cartella delle copie fuori dal PC. Se la vecchia è ancora accesa, ferma i suoi servizi prima di `start`.
 
@@ -226,6 +226,7 @@ MOVEMYBOX_COMANDO=laboratorio/finto-comando.py ./movemybox ui
 
 | Prova | Cosa dimostra |
 | --- | --- |
+| `prova-lingue.js` | Ogni frase della finestra ha la sua traduzione, e i messaggi tradotti del motore esistono ancora (un secondo, senza laboratorio: `node laboratorio/prova-lingue.js`) |
 | `prova-completa.sh` | Tutto il giro, da una VPS vuota alla verifica finale (circa 7 minuti) |
 | `prova-interfaccia.sh` | Lo stesso giro dall'interfaccia, in un browser vero, con password e impronte SSH: errori, pagina ricaricata, «Stop» e programma ucciso a servizi spenti (circa 10 minuti) |
 | `prova-programmata.sh` | Copie programmate e trasloco: il permesso vale solo per quel comando, restano solo le copie volute, i servizi lasciati spenti reggono a un riavvio e ripartono se il PC sparisce (circa 15 minuti) |
@@ -254,7 +255,7 @@ laboratorio/lab.sh spegni-tutto; rm laboratorio/dati/nuova.*
 
 I container che usano una VPN risultano non sani: senza internet è normale.
 
-`laboratorio/schermate.sh CARTELLA` rifà le schermate, con dati inventati e senza guardare quelli di questo PC.
+`laboratorio/schermate.sh CARTELLA` rifà le schermate (`LINGUA=it` per quelle in italiano), con dati inventati e senza guardare quelli di questo PC.
 
 ## Licenza
 

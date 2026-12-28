@@ -7,6 +7,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod aggiorna;
+mod lingua;
 mod orario;
 
 use serde::Serialize;

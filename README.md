@@ -15,9 +15,9 @@ For now it supports Contabo VPSs running Ubuntu, with the boot and disk layout C
   </picture>
 </p>
 
-The screenshots use made-up data.
+The window is in English and Italian, and follows the language of Windows or of the browser. Commands, their messages and the “Technical details” are in English. The screenshots use made-up data.
 
-**Download:** [MoveMyBox for Windows](https://github.com/TheCorpsDev/movemybox/releases/latest/download/MoveMyBox-installa.exe) or [the commands only](https://github.com/TheCorpsDev/movemybox/releases/latest/download/movemybox-comandi.tar.gz).
+**Download:** [MoveMyBox for Windows](https://github.com/TheCorpsDev/movemybox/releases/latest/download/MoveMyBox-setup.exe) or [the commands only](https://github.com/TheCorpsDev/movemybox/releases/latest/download/movemybox-cli.tar.gz).
 
 ## How it works
 
@@ -33,7 +33,7 @@ The copies are [restic](https://restic.net) repositories. **The key cannot be re
 | | Windows program | Commands only |
 | --- | --- | --- |
 | For | Those who want a window that guides and explains | Those who live in a terminal |
-| Install with | `MoveMyBox-installa.exe` | `./install.sh` |
+| Install with | `MoveMyBox-setup.exe` | `./install.sh` |
 | Needs | Windows with WSL and Ubuntu: if missing, the program helps installing them | Ubuntu, also outside Windows |
 
 The engine is the same, and copies, key and tools are shared.

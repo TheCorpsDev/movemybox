@@ -2,7 +2,7 @@
 //! quell'ora lancia questo programma con `--programmata`. Se è davvero il momento lo decide il
 //! motore: un lancio di troppo non fa nulla.
 
-use crate::{finestra, installata, Stato, SENZA_CONSOLE};
+use crate::{finestra, installata, lingua::traduci, Stato, SENZA_CONSOLE};
 use serde_json::Value;
 use std::{
     io::Write,
@@ -111,7 +111,7 @@ pub fn non_riuscita(app: &AppHandle, motivo: &str) {
 
 /// Una notifica di Windows. Se tarda non si aspetta: chi chiama ha altro da fare.
 fn avvisa(app: &AppHandle, titolo: &str, testo: &str) {
-    let (notifica, (fatta, aspetta)) = (app.notification().builder().title(titolo).body(testo), channel());
+    let (notifica, (fatta, aspetta)) = (app.notification().builder().title(traduci(titolo)).body(traduci(testo)), channel());
     thread::spawn(move || {
         let _ = notifica.show();
         let _ = fatta.send(());
