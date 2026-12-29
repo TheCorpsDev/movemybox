@@ -13,6 +13,6 @@ f=$(mktemp /dev/shm/movemybox-root.XXXXXX); trap 'rm -f "$f"' EXIT
 prendi() { sed -n "s/^$1=//p" "$f" | head -1; }
 [[ "$(prendi RESTIC_REPOSITORY)" =~ ^rest:http://trasloco:[0-9a-f]{48}@127\.0\.0\.1:[0-9]{1,5}/vps/$ ]] || no "invalid destination."
 [[ "$(prendi FERMO_MAX)" =~ ^([1-9]|[1-5][0-9])?$ ]] || no "invalid downtime limit."
-[ "$(prendi RESTIC_PASSWORD | tr -d '\n' | sha256sum | cut -d' ' -f1)" = "$(cat "$QUI/impronta")" ] || no "the key is not the one of whoever gave the permission."
+[ "$(prendi RESTIC_PASSWORD | tr -d '\n' | sha256sum | cut -d' ' -f1)" = "$(cat "$QUI/fingerprint")" ] || no "the key is not the one of whoever gave the permission."
 trap - EXIT
 exec bash "$QUI/salva.sh" "$f" completo

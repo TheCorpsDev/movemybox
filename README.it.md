@@ -26,7 +26,9 @@ La finestra è in italiano e in inglese, e segue la lingua di Windows o del brow
 3. **Accendi** (`start`). Dopo il ripristino i servizi restano spenti, per non avere due VPS che mandano notifiche e lavorano insieme. Partono con un comando.
 4. **Verifica** (`verify`). Confronta pacchetti, servizi, container, immagini, volumi, righe di ogni tabella e risposta dei siti con quelli di partenza.
 
-Le copie stanno in `~/vps-copie`, o nella cartella che scegli con «Sposta»; la chiave in `~/.config/vps-trasloco/chiave`. `vps-trasloco` è il primo nome del progetto: resta nei percorsi interni e nell'etichetta delle copie, perché le copie già fatte dipendono da quello.
+Le copie stanno in `~/movemybox-copies`, o nella cartella che scegli con «Sposta»; la chiave in `~/.config/movemybox/key`.
+
+Fino alla 0.3.1 questi nomi erano in italiano. Il programma per Windows passa ai nuovi da solo, alla prima apertura in cui nessun MoveMyBox sta lavorando; la versione da terminale quando lanci `./install.sh`. La chiave resta la stessa, e la cartella con le copie non si sposta né si rinomina. Le copie già fatte e le VPS già ripristinate funzionano come prima.
 
 **La chiave non è recuperabile: salvala nel gestore di password.** La copia contiene tutte le password della VPS e senza chiave non si apre più.
 
@@ -47,7 +49,7 @@ Il motore è lo stesso e copie, chiave e strumenti sono in comune: si possono av
 - Finché un lavoro è in corso il PC non va in sospensione. Chiudendo la finestra chiede conferma, poi ferma il lavoro e rimette tutto a posto. Se il programma viene ucciso con i servizi spenti, la VPS li riaccende da sola.
 - Il motore gira dentro WSL: il programma ce lo porta e lo aggiorna da solo. Usa la distribuzione predefinita; per un'altra, la variabile di Windows `MOVEMYBOX_DISTRO`.
 - In «Su questo PC», «Comando nel terminale» aggiunge o toglie anche il comando `movemybox`.
-- Disinstallandolo da Windows, copie e chiave restano. Restano anche gli strumenti in WSL, che servono al comando: `~/.local/share/movemybox/attuale/install.sh --uninstall` toglie tutto, sempre tranne copie e chiave.
+- Disinstallandolo da Windows, copie e chiave restano. Restano anche gli strumenti in WSL, che servono al comando: `~/.local/share/movemybox/current/install.sh --uninstall` toglie tutto, sempre tranne copie e chiave.
 - Cerca da solo le versioni nuove su GitHub e le installa solo quando premi «Aggiorna». Accetta solo file firmati con la chiave del progetto. Non manda nessun altro dato.
 - L'installer non ha un certificato di Windows: Windows può mostrare «PC protetto da Windows». Si continua da «Ulteriori informazioni», «Esegui comunque».
 
@@ -228,6 +230,8 @@ MOVEMYBOX_COMANDO=laboratorio/finto-comando.py ./movemybox ui
 | --- | --- |
 | `prova-lingue.js` | Ogni frase della finestra ha la sua traduzione, e i messaggi tradotti del motore esistono ancora (un secondo, senza laboratorio: `node laboratorio/prova-lingue.js`) |
 | `prova-spazio.py` | La finestra si apre senza aspettare di sapere quanto occupano le copie (quattro secondi, senza laboratorio) |
+| `prova-nomi.sh` | Un'installazione della 0.3.1 passa ai nomi nuovi con la stessa chiave, anche se lo spostamento si interrompe o un altro MoveMyBox sta lavorando (15 secondi) |
+| `prova-versioni.sh` | Le copie e le VPS lasciate dalla 0.3.1 si accendono, si ripristinano, si verificano e si sfoltiscono con il motore di adesso (circa 10 minuti) |
 | `prova-completa.sh` | Tutto il giro, da una VPS vuota alla verifica finale (circa 7 minuti) |
 | `prova-interfaccia.sh` | Lo stesso giro dall'interfaccia, in un browser vero, con password e impronte SSH: errori, pagina ricaricata, «Stop» e programma ucciso a servizi spenti (circa 10 minuti) |
 | `prova-programmata.sh` | Copie programmate e trasloco: il permesso vale solo per quel comando, restano solo le copie volute, i servizi lasciati spenti reggono a un riavvio e ripartono se il PC sparisce (circa 15 minuti) |

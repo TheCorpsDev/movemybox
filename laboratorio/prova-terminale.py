@@ -44,5 +44,5 @@ while time.time() - rotto < 100:
 print(f"{esito} {modo}: servizi accesi dopo {time.time() - rotto:.0f} secondi")
 uccidi("-9", "rest-server")
 time.sleep(4)
-print("     resti sulla VPS:", dentro("pgrep -fc '[r]estic|[s]alva.sh'; ls /var/tmp /dev/shm | grep -c vps-trasloco; systemctl list-timers --all | grep -c vps-trasloco").split())
+print("     resti sulla VPS:", dentro("pgrep -fc '[r]estic|[s]alva.sh'; ls /var/tmp /dev/shm | grep -c movemybox; systemctl list-timers --all | grep -c movemybox").split())
 if esito != "ok  ": print(testo[-1500:]); sys.exit(1)

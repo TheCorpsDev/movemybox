@@ -21,7 +21,7 @@ silenzia() { # silenzia RADICE: i servizi restano spenti, anche dopo un riavvio,
   )
   for u in "${SILENZIATE[@]}"; do
     mkdir -p "$1/etc/systemd/system/$u.d"
-    printf '# Added by MoveMyBox, removed by "movemybox start"\n[Unit]\nConditionPathExists=/etc/vps-trasloco/acceso\n' \
-      > "$1/etc/systemd/system/$u.d/vps-trasloco.conf"
+    printf '# Added by MoveMyBox, removed by "movemybox start"\n[Unit]\nConditionPathExists=/etc/movemybox/on\n' \
+      > "$1/etc/systemd/system/$u.d/movemybox.conf"
   done
 }

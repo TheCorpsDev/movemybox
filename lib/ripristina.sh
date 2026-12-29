@@ -9,14 +9,14 @@ export LC_ALL=C
 
 QUI=$(cd "$(dirname "$0")" && pwd)
 AZIONE=${1:?}; INV=${2:?}
-M=/mnt/vps-trasloco
-NUOVA=$QUI/rete-nuova
+M=/mnt/movemybox
+NUOVA=$QUI/network
 # shellcheck source=lib/comune.sh
 . "$QUI/comune.sh"
 
 dico()   { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 errore() { echo "ERROR: $*" >&2; exit 1; }
-val()    { sed -n "s/^$1=//p" "$INV/disco.txt" | head -1; }
+val()    { sed -n "s/^$1=//p" "$INV/disk.txt" | head -1; }
 
 [ "$(id -u)" = 0 ] || errore "root permissions are required."
 for c in lsblk blkid mkfs.ext4 mount chroot findmnt od dd; do
@@ -100,9 +100,12 @@ NOME_TROVATO=$(cat "$M/etc/hostname" 2>/dev/null || true)
 ID_TROVATO=$(cat "$M/etc/machine-id" 2>/dev/null || true)
 # Se un ripristino si è interrotto, in etc/netplan può esserci già la rete della
 # VPS vecchia: quella giusta è stata messa da parte subito dopo la formattazione.
-if ls "$M"/etc/vps-trasloco/rete-nuova/*.yaml >/dev/null 2>&1; then
-  cp -a "$M"/etc/vps-trasloco/rete-nuova/*.yaml "$NUOVA"/
-  INTERROTTA=$([ -e "$M/etc/vps-trasloco/completo" ] || echo si)
+# I secondi nomi sono quelli delle versioni fino alla 0.3.1.
+MESSA_DA_PARTE=$M/etc/movemybox/network; FINITO=$M/etc/movemybox/complete
+[ -d "$MESSA_DA_PARTE" ] || { MESSA_DA_PARTE=$M/etc/vps-trasloco/rete-nuova; FINITO=$M/etc/vps-trasloco/completo; }
+if ls "$MESSA_DA_PARTE"/*.yaml >/dev/null 2>&1; then
+  cp -a "$MESSA_DA_PARTE"/*.yaml "$NUOVA"/
+  INTERROTTA=$([ -e "$FINITO" ] || echo si)
 elif [ "$ID_TROVATO" != "$(val machine_id)" ]; then
   cp -a "$M"/etc/netplan/*.yaml "$NUOVA"/ 2>/dev/null || true
 fi
@@ -129,8 +132,8 @@ dico "Preparing disk $DISCO"
 # Stessi identificativi di prima: fstab, GRUB e initramfs restano validi.
 mkfs.ext4 -q -F -U "$(val root_uuid)" -L "$(val root_label)" "$P_ROOT"
 mount "$P_ROOT" "$M"
-mkdir -p "$M/etc/vps-trasloco/rete-nuova"
-cp -a "$NUOVA"/*.yaml "$M/etc/vps-trasloco/rete-nuova/"; sync
+mkdir -p "$M/etc/movemybox/network"
+cp -a "$NUOVA"/*.yaml "$M/etc/movemybox/network/"; sync
 if [ -n "$P_BOOT" ]; then
   mkfs.ext4 -q -F -U "$(val boot_uuid)" -L "$(val boot_label)" "$P_BOOT"
   mkdir -p "$M/boot"; mount "$P_BOOT" "$M/boot"
@@ -143,8 +146,9 @@ fi
 dico "Putting the files back"
 # Il sistema di emergenza vive tutto in RAM: restic deve lasciarne libera un po'.
 GOMEMLIMIT=$(awk '/^MemTotal/{print int($2 * 0.5)}' /proc/meminfo)KiB; export GOMEMLIMIT
-CACHE=$M/.vps-trasloco-cache; mkdir -p "$CACHE"
-"$QUI/restic" --cache-dir "$CACHE" --no-lock restore "$COPIA" --target "$M" --sparse --verify
+CACHE=$M/.movemybox-cache; mkdir -p "$CACHE"
+# /etc/movemybox: gli appunti di questo ripristino, che una copia fatta con lo script della 0.3.1 può avere.
+"$QUI/restic" --cache-dir "$CACHE" --no-lock restore "$COPIA" --target "$M" --exclude /etc/movemybox --sparse --verify
 rm -rf "$CACHE"
 
 dico "Adapting the system to the new machine"
@@ -172,7 +176,7 @@ fi
 # I servizi restano spenti finché non si lancia `movemybox start`: con due VPS
 # accese insieme, notifiche e lavori programmati partirebbero due volte.
 silenzia "$M"
-printf 'copia=%s\nripristinata=%s\n' "$COPIA" "$(date -Is)" > "$M/etc/vps-trasloco/ripristino"
+printf 'copy=%s\nrestored=%s\n' "$COPIA" "$(date -Is)" > "$M/etc/movemybox/services-off"
 echo "Services: ${#SILENZIATE[@]} waiting for 'start'"
 
 dico "Making the disk bootable"
@@ -200,6 +204,6 @@ if [ "${#ATTESI[@]}" -gt 0 ]; then echo "Disks expected at boot: ${#ATTESI[@]}, 
 else echo "Disks expected at boot: none listed, check skipped"; fi
 chroot "$M" update-grub 2>&1 | grep -vi 'os-prober' || true
 
-touch "$M/etc/vps-trasloco/completo"
+touch "$M/etc/movemybox/complete"
 sync; smonta; trap - EXIT
 dico "Restore complete: reboot the machine normally"

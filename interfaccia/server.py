@@ -19,9 +19,9 @@ from urllib.parse import parse_qs, urlsplit
 
 QUI = Path(__file__).resolve().parent
 COMANDO = os.environ.get("MOVEMYBOX_COMANDO", str(QUI.parent / "movemybox"))  # le prove ne usano uno finto
-CHIAVE = Path(os.environ.get("MOVEMYBOX_CHIAVE", Path.home() / ".config/vps-trasloco/chiave"))
-STRUMENTI = Path(os.environ.get("MOVEMYBOX_STRUMENTI", QUI.parent / "strumenti"))
-CONF = CHIAVE.parent  # accanto alla chiave stanno anche le impostazioni
+STRUMENTI = Path(os.environ.get("MOVEMYBOX_TOOLS") or os.environ.get("MOVEMYBOX_STRUMENTI") or QUI.parent / "tools")
+CHIAVE_FISSA = os.environ.get("MOVEMYBOX_KEY") or os.environ.get("MOVEMYBOX_CHIAVE")
+COPIE_FISSE = os.environ.get("MOVEMYBOX_COPIES") or os.environ.get("MOVEMYBOX_COPIE")
 CONFIG_SSH = Path(os.environ.get("MOVEMYBOX_CONFIG_SSH", Path.home() / ".ssh/config"))
 PORTA = int(os.environ.get("MOVEMYBOX_PORTA", 8750))
 GETTONE = secrets.token_urlsafe(32)
@@ -61,24 +61,56 @@ def racconta(**evento):  # al programma per Windows, se è lui ad averci aperto
 
 
 # --- impostazioni: un file per cosa, nella cartella della chiave ---
+# Fino alla 0.3.1 i nomi erano in italiano. La stessa ricerca sta in lib/nomi.sh.
+DI_PRIMA = {"key": "chiave", "folder": "cartella", "keep": "tieni", "schedule.json": "programmate.json", "move.json": "trasloco.json", "space.json": "spazio.json"}
+
+
+def piena(p):
+    try: return p.stat().st_size > 0
+    except OSError: return False
+
+
+def conf():
+    if CHIAVE_FISSA: return Path(CHIAVE_FISSA).parent
+    nuova, prima = Path.home() / ".config/movemybox", Path.home() / ".config/vps-trasloco"
+    for d in (nuova, prima):
+        if piena(d / "key") or piena(d / "chiave"): return d
+    return prima if prima.is_dir() and not nuova.is_dir() else nuova
+
+
+def trova(nome):
+    d = conf(); prima = d / DI_PRIMA[nome]
+    return prima if prima.exists() and not (d / nome).exists() else d / nome
+
+
+def chiave(): return Path(CHIAVE_FISSA) if CHIAVE_FISSA else trova("key")
+
+
 def leggi(nome):
-    try: dati = json.loads((CONF / nome).read_text())
+    try: dati = json.loads(trova(nome).read_text())
     except (OSError, ValueError): return {}
     return dati if isinstance(dati, dict) else {}
 
 
 def scrivi(nome, dati):
-    CONF.mkdir(parents=True, exist_ok=True)
-    nuovo = CONF / f".{nome}.{secrets.token_hex(4)}"
-    nuovo.write_text(json.dumps(dati, ensure_ascii=False)); os.replace(nuovo, CONF / nome)
+    d = conf(); d.mkdir(parents=True, exist_ok=True)
+    nuovo = d / f".{nome}.{secrets.token_hex(4)}"
+    nuovo.write_text(json.dumps(dati, ensure_ascii=False)); os.replace(nuovo, d / nome)
+    (d / DI_PRIMA[nome]).unlink(missing_ok=True)
+
+
+def togli(nome):
+    for n in (nome, DI_PRIMA[nome]): (conf() / n).unlink(missing_ok=True)
 
 
 def cartella():
     """Dove stanno le copie: la può cambiare «movemybox move-copies» mentre siamo aperti."""
-    if (scelta := os.environ.get("MOVEMYBOX_COPIE")): return Path(scelta)
-    try: scelta = (CONF / "cartella").read_text().strip()
+    if COPIE_FISSE: return Path(COPIE_FISSE)
+    try: scelta = trova("folder").read_text().strip()
     except OSError: scelta = ""
-    return Path(scelta or Path.home() / "vps-copie")
+    if scelta: return Path(scelta)
+    nuova, prima = Path.home() / "movemybox-copies", Path.home() / "vps-copie"
+    return prima if (prima / "vps/config").exists() and not (nuova / "vps/config").exists() else nuova
 
 
 # Le azioni della pagina e i comandi che le fanno.
@@ -230,9 +262,9 @@ def strumenti():
 
 
 def copie():
-    if not (cartella() / "vps/config").exists() or not CHIAVE.exists() or not strumenti(): return []
+    if not (cartella() / "vps/config").exists() or not chiave().exists() or not strumenti(): return []
     elenco = json.loads(chiedi_al_comando("list", "--json")) or []
-    return [{"codice": c["short_id"], "quando": c["time"], "nome": c["hostname"], "buona": "buona" in (c.get("tags") or []),
+    return [{"codice": c["short_id"], "quando": c["time"], "nome": c["hostname"], "buona": bool({"good", "buona"} & set(c.get("tags") or [])),
              "file": c.get("summary", {}).get("total_files_processed"), "byte": c.get("summary", {}).get("total_bytes_processed")}
             for c in sorted(elenco, key=lambda c: c["time"], reverse=True)]
 
@@ -268,7 +300,7 @@ def occupati(aspetta=False):
     """Quanti byte occupano le copie. Contare i file su un disco di Windows dura secondi: il numero resta
     scritto, e si rifà solo se le copie sono cambiate. Senza «aspetta», None vuol dire che va contato."""
     copie_in = cartella()
-    def noto(): return d.get("usati") if (d := leggi("spazio.json")).get("segno") == segno else None
+    def noto(): return d.get("usati") if (d := leggi("space.json")).get("segno") == segno else None
     try: segno = [str(copie_in), *(os.stat(copie_in / "vps" / n).st_mtime_ns for n in ("index", "snapshots"))]
     except OSError: return 0
     if (usati := noto()) is not None or not aspetta: return usati
@@ -279,7 +311,7 @@ def occupati(aspetta=False):
             for nome in nomi:
                 try: usati += os.lstat(os.path.join(dove, nome)).st_size
                 except OSError: pass  # i blocchi di restic vanno e vengono
-        try: scrivi("spazio.json", {"segno": segno, "usati": usati})
+        try: scrivi("space.json", {"segno": segno, "usati": usati})
         except OSError: pass
     return usati
 
@@ -315,7 +347,7 @@ def breve(p):
 
 
 def quante():
-    try: n = (CONF / "tieni").read_text().strip()
+    try: n = trova("keep").read_text().strip()
     except OSError: n = ""
     return int(n) if re.fullmatch(r"[1-9]\d{0,2}", n) else 0  # 0: tutte
 
@@ -324,10 +356,10 @@ def stato():
     copie_in = cartella()
     collegata = not lettera(copie_in) or os.path.ismount(f"/mnt/{str(copie_in)[5]}")
     return {"copie": copie(), "macchine": macchine(), "spazio": spazio(), "cartella": breve(copie_in), "collegata": collegata,
-            "sparita": collegata and "MOVEMYBOX_COPIE" not in os.environ and (CONF / "cartella").exists() and not (copie_in / "vps/config").exists(),
-            "fissa": "MOVEMYBOX_COPIE" in os.environ, "dischi": dischi(), "tieni": quante(), "versione": VERSIONE,
-            "programmate": descrivi_programmate(), "trasloco": leggi("trasloco.json") or None,
-            "chiave": {"percorso": breve(CHIAVE), "esiste": CHIAVE.exists()}, "strumenti": strumenti(), "config": breve(CONFIG_SSH),
+            "sparita": collegata and not COPIE_FISSE and trova("folder").exists() and not (copie_in / "vps/config").exists(),
+            "fissa": bool(COPIE_FISSE), "dischi": dischi(), "tieni": quante(), "versione": VERSIONE,
+            "programmate": descrivi_programmate(), "trasloco": leggi("move.json") or None,
+            "chiave": {"percorso": breve(chiave()), "esiste": chiave().exists()}, "strumenti": strumenti(), "config": breve(CONFIG_SSH),
             "programma": PROGRAMMA, "windows": bool(windows("notepad.exe")), "comando": comando_nel_terminale(),
             "lavoro": lavoro.descrivi() if lavoro else None}
 
@@ -345,7 +377,7 @@ def lancia_windows(nome, *argomenti):
 
 def mostra(cosa):
     """Apre in Windows una di queste cose, e nient'altro."""
-    nome, dove = {"chiave": ("notepad.exe", CHIAVE), "config": ("notepad.exe", CONFIG_SSH), "copie": ("explorer.exe", cartella())}.get(cosa, (None, None))
+    nome, dove = {"chiave": ("notepad.exe", chiave()), "config": ("notepad.exe", CONFIG_SSH), "copie": ("explorer.exe", cartella())}.get(cosa, (None, None))
     if not nome or not windows(nome): raise ValueError("This cannot be opened from here.")
     if not dove.exists(): raise ValueError(f"{breve(dove)} does not exist.")
     percorso = subprocess.run(["wslpath", "-w", str(dove)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10, check=True).stdout.strip()
@@ -376,7 +408,7 @@ def cambia_comando(attivo):
 
 # --- copie programmate: l'orario lo tiene Windows, ma se è il momento lo si decide qui ---
 def impronta_chiave():
-    try: return hashlib.sha256(CHIAVE.read_text().strip().encode()).hexdigest()[:16]
+    try: return hashlib.sha256(chiave().read_text().strip().encode()).hexdigest()[:16]
     except OSError: return ""
 
 
@@ -394,7 +426,7 @@ def valide(p):
 
 
 def descrivi_programmate():
-    p = leggi("programmate.json")
+    p = leggi("schedule.json")
     if not valide(p): return None
     d = {k: p.get(k) for k in ("attive", "macchina", "ogni", "giorno", "ora", "recupera", "ultima")}
     return {**d, "autorizzata": autorizzata(p), "prossima": occorrenza(p, datetime.now(), 1).timestamp() if p.get("attive") else None}
@@ -410,32 +442,32 @@ def orario_a_windows(p):  # il programma mette o toglie l'attività pianificata
 
 def programma_copie(dati):
     """Salva l'orario. Se la VPS non ha ancora dato il permesso, prima lo chiede: la password la scrive l'utente."""
-    p = leggi("programmate.json")
+    p = leggi("schedule.json")
     if dati.get("attive") is not True:
-        if p: scrivi("programmate.json", p := {**p, "attive": False}); orario_a_windows(p)
+        if p: scrivi("schedule.json", p := {**p, "attive": False}); orario_a_windows(p)
         return None
     nuove = {k: dati.get(k) for k in ("macchina", "ogni", "giorno", "ora", "recupera")}
     if not valide(nuove): raise ValueError("This schedule is not valid.")
     p = {**p, **nuove, "attive": autorizzata(p, nuove["macchina"]), "dal": time.time()}
-    scrivi("programmate.json", p)
+    scrivi("schedule.json", p)
     if p["attive"]: orario_a_windows(p); return None
     return avvia({"azione": "autorizza", "macchina": p["macchina"]})
 
 
 def dopo_il_permesso(l):
-    p = leggi("programmate.json")
+    p = leggi("schedule.json")
     if l.codice != 0 or p.get("macchina") != l.macchina: return
     p.update(autorizzata={"macchina": l.macchina, "chiave": impronta_chiave()}, attive=True, dal=time.time())
-    scrivi("programmate.json", p); orario_a_windows(p)
+    scrivi("schedule.json", p); orario_a_windows(p)
 
 
 def parte_programmata():
     """Chiamata dal programma quando Windows lo lancia all'orario. Un lancio fuori orario non fa nulla."""
     global lavoro
     def non_parte(motivo, annota=True):
-        if annota: scrivi("programmate.json", {**p, "ultima": {"prevista": quando.timestamp(), "quando": time.time(), "esito": "saltata", "motivo": motivo}})
+        if annota: scrivi("schedule.json", {**p, "ultima": {"prevista": quando.timestamp(), "quando": time.time(), "esito": "saltata", "motivo": motivo}})
         racconta(evento="programmata", esito="saltata", motivo=motivo if annota else "")
-    p, adesso = leggi("programmate.json"), datetime.now()
+    p, adesso = leggi("schedule.json"), datetime.now()
     if not valide(p) or not p.get("attive"): return non_parte("", False)
     # L'orologio di WSL può restare un po' indietro rispetto a quello di Windows.
     quando = occorrenza(p, adesso + timedelta(minutes=10), -1)
@@ -443,7 +475,7 @@ def parte_programmata():
     if not p["recupera"] and adesso - quando > timedelta(minutes=15): return non_parte("The PC was off at that time.")
     with serratura:
         if lavoro and lavoro.fine is None: return non_parte("Another job was already running.")
-        scrivi("programmate.json", {**p, "ultima": {"prevista": quando.timestamp(), "quando": time.time(), "esito": "in corso"}})
+        scrivi("schedule.json", {**p, "ultima": {"prevista": quando.timestamp(), "quando": time.time(), "esito": "in corso"}})
         lavoro = Lavoro("salva", ["save", p["macchina"], "--scheduled"], p["macchina"], fine_programmata)
     racconta(evento="programmata", esito="partita", motivo="")
 
@@ -451,8 +483,8 @@ def parte_programmata():
 def fine_programmata(l):
     errore = next((r["testo"].removeprefix("ERROR: ") for r in reversed(l.righe) if r["testo"].startswith("ERROR: ")), "")
     esito = "riuscita" if l.codice == 0 else "fermata" if l.fermato else "fallita"
-    p = leggi("programmate.json"); p.setdefault("ultima", {}).update(esito=esito, quando=time.time(), motivo=errore)
-    scrivi("programmate.json", p); racconta(evento="programmata", esito=esito, motivo=errore)
+    p = leggi("schedule.json"); p.setdefault("ultima", {}).update(esito=esito, quando=time.time(), motivo=errore)
+    scrivi("schedule.json", p); racconta(evento="programmata", esito=esito, motivo=errore)
 
 
 # --- trasloco guidato: a che punto siamo resta scritto, perché dura più di una seduta ---
@@ -461,8 +493,8 @@ PASSI = {"nuova": ["prepara", "copia", "ripristina", "accendi", "verifica", "dns
 
 
 def cambia_trasloco(dati):
-    t = leggi("trasloco.json")
-    if dati.get("finito") is True: (CONF / "trasloco.json").unlink(missing_ok=True); return
+    t = leggi("move.json")
+    if dati.get("finito") is True: togli("move.json"); return
     if "modo" in dati:
         if dati["modo"] not in PASSI: raise ValueError("Unknown kind of move.")
         t = {"modo": dati["modo"], "passo": PASSI[dati["modo"]][0], "iniziato": time.time()}
@@ -476,19 +508,19 @@ def cambia_trasloco(dati):
     if "passo" in dati:
         if dati["passo"] not in PASSI[t["modo"]]: raise ValueError("Unknown step.")
         t["passo"] = dati["passo"]
-    scrivi("trasloco.json", t)
+    scrivi("move.json", t)
 
 
 def avanza_trasloco(passo):
     def fatto(l):
-        t = leggi("trasloco.json")
+        t = leggi("move.json")
         if l.codice != 0 or not t: return
-        if passo == "indietro": t.pop("spenta", None); scrivi("trasloco.json", {**t, "passo": "copia"}); return
+        if passo == "indietro": t.pop("spenta", None); scrivi("move.json", {**t, "passo": "copia"}); return
         if t["passo"] != passo: return
         passi = PASSI[t["modo"]]; t["passo"] = passi[passi.index(passo) + 1]
         if passo == "copia":  # l'indirizzo si annota adesso: dopo, quel nome porterà alla nuova
             t["spenta"] = time.time(); t["da"] = next((m["indirizzo"] for m in macchine() if m["nome"] == l.macchina), l.macchina.split("@")[-1])
-        scrivi("trasloco.json", t)
+        scrivi("move.json", t)
     return fatto
 
 
@@ -524,8 +556,8 @@ def avvia(dati):
     if azione == "revoca":
         argomenti.append("--remove")
         def alla_fine(l):
-            p = leggi("programmate.json")
-            if l.codice == 0 and p: p.pop("autorizzata", None); scrivi("programmate.json", {**p, "attive": False}); orario_a_windows({**p, "attive": False})
+            p = leggi("schedule.json")
+            if l.codice == 0 and p: p.pop("autorizzata", None); scrivi("schedule.json", {**p, "attive": False}); orario_a_windows({**p, "attive": False})
     if azione == "sposta":
         disco, nome = str(dati.get("disco") or ""), str(dati.get("nome") or "").strip()
         if not re.fullmatch(r"[A-Z]:", disco) or not re.fullmatch(r"[^\\/:*?\"<>|\x00-\x1f]{1,80}", nome) or nome.strip(". ") != nome: raise ValueError("This name cannot be used for a folder.")
@@ -692,7 +724,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if PROGRAMMA: threading.Thread(target=finche_vive, daemon=True).start()
     racconta(evento="aperta", indirizzo=indirizzo, altrui=False)
-    if PROGRAMMA: orario_a_windows(leggi("programmate.json"))
+    if PROGRAMMA: orario_a_windows(leggi("schedule.json"))
     apri_browser(indirizzo)
     avvisato = False
     try:

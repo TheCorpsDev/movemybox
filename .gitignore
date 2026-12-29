@@ -1,10 +1,11 @@
 # Copie, chiavi e dati di prova non entrano mai nel repository
 /copie/
-/strumenti/
+/tools/
 /laboratorio/dati/
 *.qcow2
 *.img
 chiave*
+/key
 # Risultati della compilazione, e copie dei file dell'interfaccia
 /dist/
 /programma/node_modules/

@@ -11,9 +11,9 @@ ok = lambda testo: print("ok  ", testo)
 
 with tempfile.TemporaryDirectory() as t:
     t = Path(t); copie = t / "copie"; conf = t / "conf"; conf.mkdir()
-    os.environ.update(MOVEMYBOX_COPIE=str(copie), MOVEMYBOX_CHIAVE=str(conf / "chiave"), MOVEMYBOX_CONFIG_SSH=str(t / "ssh"),
+    os.environ.update(MOVEMYBOX_COPIES=str(copie), MOVEMYBOX_KEY=str(conf / "key"), MOVEMYBOX_CONFIG_SSH=str(t / "ssh"),
                       MOVEMYBOX_COMANDO=str(RADICE / "laboratorio/finto-comando.py"), XDG_RUNTIME_DIR=str(t))
-    (conf / "chiave").write_text("finta")
+    (conf / "key").write_text("finta")
 
     def apri():  # come un programma appena avviato
         s = importlib.util.spec_from_file_location("server", RADICE / "interfaccia/server.py")
@@ -35,5 +35,5 @@ with tempfile.TemporaryDirectory() as t:
     assert m.stato()["spazio"]["usati"] == 5100 and apri().spazio()["usati"] == 5100 and len(volte) == 1; ok("alla prossima apertura il numero c'è già")
 
     time.sleep(0.02); (copie / "vps/snapshots/nuova").write_bytes(b"x" * 10); assert m.spazio()["usati"] is None; assert m.occupati(aspetta=True) == 5110; ok("dopo una copia nuova si riconta")
-    (conf / "spazio.json").write_text("rotto"); assert m.spazio()["usati"] is None and m.occupati(aspetta=True) == 5110; json.loads((conf / "spazio.json").read_text()); ok("un file rovinato si riscrive")
+    (conf / "space.json").write_text("rotto"); assert m.spazio()["usati"] is None and m.occupati(aspetta=True) == 5110; json.loads((conf / "space.json").read_text()); ok("un file rovinato si riscrive")
 print("PROVA SUPERATA")

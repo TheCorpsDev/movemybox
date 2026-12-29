@@ -18,29 +18,29 @@ uguali() { # uguali NOME FILE [CAMPI]
   else no "$nome: differences (< before, > after)"; grep '^[<>]' <<<"$d" | head -20 | sed 's/^/      /'; fi
 }
 
-uguali "Packages" pacchetti.txt
-uguali "Users" utenti.txt
-uguali "Enabled services" unit.txt
+uguali "Packages" packages.txt
+uguali "Users" users.txt
+uguali "Enabled services" units.txt
 uguali "Firewall" firewall.txt
-uguali "Listening ports" porte.txt
-uguali "Docker images" immagini.txt
-uguali "Volumes" volumi.txt
-uguali "Docker networks" reti.txt
-uguali "Containers (name, image, state)" container.txt 1,2,3,4
-uguali "Site responses" siti.txt
+uguali "Listening ports" ports.txt
+uguali "Docker images" images.txt
+uguali "Volumes" volumes.txt
+uguali "Docker networks" networks.txt
+uguali "Containers (name, image, state)" containers.txt 1,2,3,4
+uguali "Site responses" sites.txt
 
-if [ -e "$A/database.txt" ]; then
-  uguali "Database tables" database.txt 1,2,3
-  cambiate=$(join -t$'\t' <(sed 's/|\([^|]*\)$/\t\1/' "$A/database.txt" | sort) \
-                          <(sed 's/|\([^|]*\)$/\t\1/' "$B/database.txt" 2>/dev/null | sort) \
+if [ -e "$A/databases.txt" ]; then
+  uguali "Database tables" databases.txt 1,2,3
+  cambiate=$(join -t$'\t' <(sed 's/|\([^|]*\)$/\t\1/' "$A/databases.txt" | sort) \
+                          <(sed 's/|\([^|]*\)$/\t\1/' "$B/databases.txt" 2>/dev/null | sort) \
              | awk -F'\t' '$2!=$3{print $1": "$2" -> "$3}')
   vuote=$(grep -E ': [1-9][0-9]* -> 0$' <<<"$cambiate")
-  righe=$(awk -F'|' '{s+=$NF} END{print s+0}' "$A/database.txt")
+  righe=$(awk -F'|' '{s+=$NF} END{print s+0}' "$A/databases.txt")
   if [ -n "$vuote" ]; then no "Tables that are now empty:"; sed 's/^/      /' <<<"$vuote"; fi
   if [ -z "$cambiate" ]; then ok "Database rows: $righe, all the same"
   else nota "Rows changed in $(wc -l <<<"$cambiate") tables (normal where apps write by themselves):"; head -20 <<<"$cambiate" | sed 's/^/      /'; fi
-  illeggibili=$(grep -c 'non leggibile' "$A/database.txt")
-  [ "$illeggibili" = 0 ] || nota "Databases not counted: $(awk -F'|' '/non leggibile/{print $1}' "$A/database.txt" | tr '\n' ' ')"
+  illeggibili=$(grep -c 'non leggibile' "$A/databases.txt")
+  [ "$illeggibili" = 0 ] || nota "Databases not counted: $(awk -F'|' '/non leggibile/{print $1}' "$A/databases.txt" | tr '\n' ' ')"
 fi
 
 echo

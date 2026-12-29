@@ -20,13 +20,13 @@ def password(chiesta="[sudo: authenticate] Password: "):
 a = sys.argv[1:]
 if a[0] == "list":
     ieri = datetime.now().astimezone().replace(hour=13, minute=22, second=8) - timedelta(days=1)
-    print(json.dumps([{"short_id": id, "time": (ieri - timedelta(days=g)).isoformat(), "hostname": "vmi0000001", "tags": ["trasloco", "buona"], "summary": {"total_files_processed": f, "total_bytes_processed": b}}
+    print(json.dumps([{"short_id": id, "time": (ieri - timedelta(days=g)).isoformat(), "hostname": "vmi0000001", "tags": ["movemybox", "good"], "summary": {"total_files_processed": f, "total_bytes_processed": b}}
                       for id, g, f, b in (("4f7c21ab", 0, 412380, 19864210432), ("a90e13d7", 7, 411906, 19731955712), ("1be5f0c2", 14, 409771, 19402817536))]))
 elif a[0] == "keep": pass
 elif a[0] == "move-copies":
     titolo(f"Copying to {a[1]}", ""); barra("{g} GiB / 18.500 GiB"); titolo("Reading the copies back in the new folder", ""); barra("{n} / 412380 packs"); titolo(f"The copies are now in {a[1]}", "")
 elif a[0] == "authorize":
-    time.sleep(P); password(); dire("Authorization removed: scheduled copies can no longer start." if "--remove" in a else "Authorized: ubuntu can run only /usr/local/lib/movemybox/copia-programmata")
+    time.sleep(P); password(); dire("Authorization removed: scheduled copies can no longer start." if "--remove" in a else "Authorized: ubuntu can run only /usr/local/lib/movemybox/scheduled-copy")
 elif a[0] == "info": dire("copia=4f7c21ab", "sistema=Ubuntu 26.04.1 LTS", "nome=vmi0000001", "avvio=bios", "root_usati=24159191040", "ip=192.0.2.10", "container=18",
     *(f"sito={s}" for s in ("calendar.example.com", "cloud.example.com", "photos.example.com", "shop.example.com", "status.example.com")))
 elif a[0] == "save":
@@ -38,7 +38,7 @@ elif a[0] == "save":
     titolo(sulla_vps("Copying with the services running (the sites stay reachable)", "Copia a servizi accesi (i siti restano raggiungibili)"))
     barra("{n} files {g} GiB, total 412380 files 18.500 GiB, 0 errors ETA 2:00"); dire("Files: 40 new", "snapshot 537e0531 saved", "Duration: 400 seconds")
     if "--live-only" in a: titolo("Copy with the services running saved.", ""); sys.exit()
-    titolo(sulla_vps("Inventory before the final copy", "Inventario prima della copia finale")); time.sleep(P); dire("  container.txt    44 lines")
+    titolo(sulla_vps("Inventory before the final copy", "Inventario prima della copia finale")); time.sleep(P); dire("  containers.txt    44 lines")
     titolo(sulla_vps("Stopping the services", "Fermo i servizi")); time.sleep(P); dire("Stopped: cron.service docker.socket docker.service")
     titolo(sulla_vps("Final copy with the services stopped (at most 20 minutes)", "Copia finale a servizi spenti (al massimo 20 minuti)")); barra("{n} files {g} GiB, total 412380 files 18.500 GiB, 0 errors")
     if "--leave-off" in a:
@@ -57,7 +57,7 @@ elif a[0] == "restore":
     if "--check-only" in a: dire("The machine is suitable. Nothing was changed."); sys.exit()
     if input("To confirm, type the address of the new machine: ") != a[1]: sys.exit("ERROR: cancelled: the address does not match.")
     titolo("Preparing disk /dev/sda"); time.sleep(P); titolo("Putting the files back"); barra("{n} files/dirs {g} GiB, total 412380 files/dirs 18.500 GiB")
-    dire("Summary: Restored 503118 files/dirs (17.912 GiB) in 8:02", "verifying files in /mnt/vps-trasloco"); barra("{n} / 410254 files verified")
+    dire("Summary: Restored 503118 files/dirs (17.912 GiB) in 8:02", "verifying files in /mnt/movemybox"); barra("{n} / 410254 files verified")
     titolo("Adapting the system to the new machine"); time.sleep(P); titolo("Making the disk bootable"); time.sleep(P); titolo("Restore complete: reboot the machine normally")
 elif a[0] == "start":
     password(); time.sleep(P); dire("Started: cron.service docker.service", "Waiting for the containers to be ready (at most 5 minutes)…"); time.sleep(P)

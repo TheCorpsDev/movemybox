@@ -19,7 +19,7 @@ campo_fs() { findmnt -nro "$2" --target "$1" 2>/dev/null | head -1; }
   echo "nome=$(hostname)"
   echo "architettura=$(uname -m)"
   echo "kernel=$(uname -r)"
-} > "$DEST/sistema.txt"
+} > "$DEST/system.txt"
 
 {
   if [ -d /sys/firmware/efi ]; then echo "avvio=uefi"; else echo "avvio=bios"; fi
@@ -38,19 +38,19 @@ campo_fs() { findmnt -nro "$2" --target "$1" 2>/dev/null | head -1; }
     echo "efi_uuid=$(campo_fs /boot/efi UUID)"
   fi
   swapon --show=NAME,TYPE,SIZE --bytes --noheadings | awk '$2=="file"{print "swapfile="$1"\nswapfile_byte="$3}'
-} > "$DEST/disco.txt"
+} > "$DEST/disk.txt"
 
 ip -o addr show scope global | awk '$2!~/^(docker|br-|veth)/{split($4,a,"/"); print a[1]}' | sort > "$DEST/ip.txt"
 
 # --- pacchetti, servizi, utenti, porte --------------------------------------
-dpkg-query -W -f '${binary:Package} ${Version}\n' 2>/dev/null | sort > "$DEST/pacchetti.txt"
-systemctl list-unit-files --state=enabled --no-legend --plain | awk '{print $1}' | sort > "$DEST/unit.txt"
-getent passwd | cut -d: -f1,3,4,6,7 | sort > "$DEST/utenti.txt"
+dpkg-query -W -f '${binary:Package} ${Version}\n' 2>/dev/null | sort > "$DEST/packages.txt"
+systemctl list-unit-files --state=enabled --no-legend --plain | awk '{print $1}' | sort > "$DEST/units.txt"
+getent passwd | cut -d: -f1,3,4,6,7 | sort > "$DEST/users.txt"
 # Fuori le porte locali scelte a caso dai programmi: cambiano a ogni avvio.
 read -r CASUALE_MIN CASUALE_MAX < /proc/sys/net/ipv4/ip_local_port_range
 ss -tlnpH | awk -v a="$CASUALE_MIN" -v b="$CASUALE_MAX" '
   { n=split($4,x,":"); if ($4 ~ /^(127\.|\[::1\])/ && x[n]>=a && x[n]<=b && $0 !~ /docker-proxy/) next; print $4 }
-' | sort -u > "$DEST/porte.txt"
+' | sort -u > "$DEST/ports.txt"
 command -v ufw >/dev/null && ufw status 2>/dev/null > "$DEST/firewall.txt"
 
 # --- Docker ------------------------------------------------------------------
@@ -59,11 +59,11 @@ docker info >/dev/null 2>&1 || exit 0
 
 docker ps -aq | xargs -r docker inspect \
   --format '{{.Name}}|{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{.HostConfig.RestartPolicy.Name}}' \
-  | sed 's#^/##' | sort > "$DEST/container.txt"
-docker images --no-trunc --format '{{.Repository}}:{{.Tag}}|{{.ID}}' | sort -u > "$DEST/immagini.txt"
-docker volume ls -q | sort > "$DEST/volumi.txt"
+  | sed 's#^/##' | sort > "$DEST/containers.txt"
+docker images --no-trunc --format '{{.Repository}}:{{.Tag}}|{{.ID}}' | sort -u > "$DEST/images.txt"
+docker volume ls -q | sort > "$DEST/volumes.txt"
 docker network ls -q | xargs -r docker network inspect \
-  --format '{{.Name}}|{{.Driver}}|{{range .IPAM.Config}}{{.Subnet}} {{end}}' | sort > "$DEST/reti.txt"
+  --format '{{.Name}}|{{.Driver}}|{{range .IPAM.Config}}{{.Subnet}} {{end}}' | sort > "$DEST/networks.txt"
 
 # --- righe di ogni tabella ---------------------------------------------------
 # Le password restano dentro i container: qui non vengono né lette né stampate.
@@ -91,7 +91,7 @@ export MYSQL_PWD="$P"
 SH
 }
 
-: > "$DEST/database.txt"
+: > "$DEST/databases.txt"
 for c in $(docker ps --format '{{.Names}}' | sort); do
   # Conta il processo in esecuzione, non il programma installato: altre immagini
   # (backup, monitoraggio) contengono Postgres o MariaDB senza avviarli.
@@ -101,7 +101,7 @@ for c in $(docker ps --format '{{.Names}}' | sort); do
     *) continue;;
   esac
   if [ -n "$r" ]; then sed "s#^#$c|#" <<<"$r"; else echo "$c|?|non leggibile|0"; fi  # non tradurre: confronta.sh lo cerca anche nelle copie già fatte
-done | sort > "$DEST/database.txt"
+done | sort > "$DEST/databases.txt"
 
 # --- risposta dei siti -------------------------------------------------------
 # Chiede ogni dominio al proxy di questa macchina, qualunque sia il DNS.
@@ -110,5 +110,5 @@ for c in $(docker ps --format '{{.Names}}|{{.Image}}' | awk -F'|' '/nginx-proxy-
     | sed 's/^ *server_name *//; s/;.*//' | tr ' ' '\n' | grep -v '^\*' | sort -u
 done | awk 'NF{print $1, "https", 443; print $1, "http", 80}' \
   | xargs -r -P 8 -L 1 sh -c 'echo "$0|$1|$(curl -sk -o /dev/null -m 10 -w "%{http_code}" --resolve "$0:$2:127.0.0.1" "$1://$0/" </dev/null)"' \
-  | sort > "$DEST/siti.txt"
+  | sort > "$DEST/sites.txt"
 exit 0

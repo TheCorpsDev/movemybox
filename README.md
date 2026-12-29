@@ -26,7 +26,7 @@ The window is in English and Italian, and follows the language of Windows or of 
 3. **Start** (`start`). After a restore the services stay off, so that two servers never send notifications or run jobs at the same time. One command starts them.
 4. **Verify** (`verify`). Compares packages, services, containers, images, volumes, rows of every table and site responses with the original.
 
-The copies are [restic](https://restic.net) repositories. **The key cannot be recovered: keep it in your password manager.** It is in `~/.config/vps-trasloco/chiave`; a copy contains every password of the server, and without the key it never opens again.
+The copies are [restic](https://restic.net) repositories. **The key cannot be recovered: keep it in your password manager.** It is in `~/.config/movemybox/key` (up to 0.3.1 it had an Italian name: the Windows program moves it by itself, the terminal version when you run `./install.sh`, and the key stays the same); a copy contains every password of the server, and without the key it never opens again.
 
 ## Two ways to use it
 
