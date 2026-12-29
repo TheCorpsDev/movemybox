@@ -20,7 +20,7 @@ unshare --user --map-root-user --mount bash -c '
   mkdir -p /mnt/c/Windows "/mnt/d/VPS copies/vps/data" "/mnt/d/VPS copies/vps/index" "/mnt/d/VPS copies/vps/snapshots"
   for f in notepad.exe explorer.exe; do printf "#!/bin/sh\n" > /mnt/c/Windows/$f; chmod +x /mnt/c/Windows/$f; done
   echo x > "/mnt/d/VPS copies/vps/config"; truncate -s 8600000000 "/mnt/d/VPS copies/vps/data/a"
-  export HOME=$1/casa MOVEMYBOX_COMANDO=$PWD/laboratorio/finto-comando.py MOVEMYBOX_TOOLS=$1/tools MOVEMYBOX_SENZA_BROWSER=si PYTHONDONTWRITEBYTECODE=1 FINTO_PASSO=${FINTO_PASSO:-2}
+  export HOME=$1/casa XDG_RUNTIME_DIR=$1 MOVEMYBOX_COMANDO=$PWD/laboratorio/finto-comando.py MOVEMYBOX_TOOLS=$1/tools MOVEMYBOX_SENZA_BROWSER=si PYTHONDONTWRITEBYTECODE=1 FINTO_PASSO=${FINTO_PASSO:-2}
   exec python3 interfaccia/server.py --programma' _ "$CASA" < "$CASA/vita" > "$CASA/detto" 2> "$CASA/errori" &
 exec 8> "$CASA/vita"
 for _ in $(seq 50); do grep -q '"aperta"' "$CASA/detto" 2>/dev/null && break; sleep 0.1; done
