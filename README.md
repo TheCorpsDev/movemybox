@@ -11,7 +11,7 @@ For now it supports Contabo VPSs running Ubuntu, with the boot and disk layout C
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="immagini/inizio-scuro.png">
-    <img src="immagini/inizio-chiaro.png" width="640" alt="The MoveMyBox window: date of the last copy, scheduled copies, where the copies are and how many to keep">
+    <img src="immagini/inizio-chiaro.png" width="820" alt="The MoveMyBox window: date of the last copy, scheduled copies, where the copies are and how many to keep">
   </picture>
 </p>
 
@@ -58,7 +58,7 @@ The engine is the same, and copies, key and tools are shared.
 
 ## Scheduled copies
 
-<p align="center"><img src="immagini/programmate.png" width="640" alt="Scheduled copies: machine, day, time and what to do if the PC is off"></p>
+<p align="center"><img src="immagini/programmate.png" width="820" alt="Scheduled copies: machine, day, time and what to do if the PC is off"></p>
 
 Off by default. At the chosen time, if the PC is on, the copy starts by itself in a minimised window. It never wakes the PC.
 
@@ -66,7 +66,7 @@ The first time, the server asks for the `sudo` password to allow **one single co
 
 ## Guided move
 
-<p align="center"><img src="immagini/trasloco.png" width="640" alt="Guided move: the steps already done, the current one and those left"></p>
+<p align="center"><img src="immagini/trasloco.png" width="820" alt="Guided move: the steps already done, the current one and those left"></p>
 
 The window tells you what to do, does what it can, checks, and goes on to the next step. You can close it and come back later. It covers moving to a new VPS, pausing one (last copy, then cancel it) and picking it up again.
 

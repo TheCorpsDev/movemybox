@@ -62,8 +62,8 @@ const programmate = () => JSON.parse(wsl(`cat ${L}/schedule.json`) || "{}");
 
 const PROVE = {
   async "si apre sulla copia, con la pagina giusta"() {
-    const t = Date.now(), f = await apri(); await f.vedi("Last copy"); console.log(`     pronta in ${((Date.now() - t) / 1000).toFixed(1)} s, ${await f.js("innerWidth + ' x ' + innerHeight")}`);
-    assert.match(await f.js("location.href"), /^http:\/\/127\.0\.0\.1:87\d\d\/$/); await f.scatta("inizio"); await f.clic("How it works"); await f.vedi("Compares the new VPS"); await f.js("document.querySelector('details').scrollIntoView()"); await f.scatta("come-funziona");
+    const t = Date.now(), f = await apri(); await f.vedi("Last copy"); console.log(`     pronta in ${((Date.now() - t) / 1000).toFixed(1)} s, ${await f.js("innerWidth + ' x ' + innerHeight")}`); assert.equal(await f.js("innerWidth > innerHeight && document.documentElement.scrollWidth <= innerWidth"), true);
+    assert.match(await f.js("location.href"), /^http:\/\/127\.0\.0\.1:87\d\d\/$/); await f.scatta("inizio"); await f.clic("How it works"); await f.vedi("Compares the new VPS"); await f.scatta("come-funziona");
     const esito = await f.js("(async () => { try { await window.__TAURI__.core.invoke('installa_pezzi'); return 'ESEGUITO'; } catch (e) { return 'rifiutato: ' + e; } })()"); assert.match(esito, /^rifiutato/); console.log("     " + esito.slice(0, 110)); ok("la pagina del motore non può dare ordini al programma");
     await f.js("void (location.href = 'https://example.com/')"); await sleep(1500); assert.match(await f.js("location.href"), /^http:\/\/127\.0\.0\.1/); ok("la finestra non esce verso altri siti");
     const secondo = spawn(exe, [], { env: ambiente() }); await finche("la seconda copia si chiude", () => secondo.exitCode !== null, 15); assert.equal(f.chiuso(), false); ok("aperto due volte: resta una finestra sola");
@@ -88,7 +88,7 @@ const PROVE = {
   },
   async "apre da Windows la cartella delle copie e la chiave"() {
     const nome = L.split("/").pop();
-    const f = await apri(); await f.vedi("Last copy"); const apre = n => f.js(`[...document.querySelectorAll('.righe button')].filter(b => b.innerText === 'Open')[${n}].click()`); await apre(0); // poi si chiude solo la finestra aperta da qui
+    const f = await apri(); await f.vedi("Last copy"); const apre = n => f.js(`[...document.querySelectorAll('.righe button, .fascia button')].filter(b => b.innerText === 'Open')[${n}].click()`); await apre(0); // poi si chiude solo la finestra aperta da qui
     await finche("la cartella", () => ps(`$n = 0; (New-Object -ComObject Shell.Application).Windows() | ? { $_.LocationURL -like '*${nome}*' } | % { $n++; $_.Quit() }; $n`) === "1", 20);
     if (ps("(Get-Process notepad -EA SilentlyContinue | measure).Count") === "0") {
       await apre(1);
@@ -120,7 +120,7 @@ const PROVE = {
     orario(3); const f = await apri({ FINTO_GUASTO: "si" }, "--programmata"); await f.vedi("The copy failed", 60); await sleep(1500); assert.equal(f.chiuso(), false); assert.equal(programmate().ultima.esito, "fallita"); console.log("     " + comeSta()); await f.chiude();
   },
   async "cerca una versione nuova"() {
-    const f = await apri(); await finche("la risposta", () => js_versione(f), 40); console.log("     " + await js_versione(f)); await f.clic("Check for updates"); await finche("la risposta", () => js_versione(f), 40); await f.chiude(); assert.deepEqual(f.errori, []);
+    const f = await apri(); await finche("la risposta", () => js_versione(f), 40); console.log("     " + await js_versione(f)); await f.clic("Check now"); await finche("la risposta", () => js_versione(f), 40); await f.chiude(); assert.deepEqual(f.errori, []);
   },
   async "in italiano, se Windows è in italiano"() {
     const f = await apri({ lingua: "it-IT", FINTO_PASSO: "0.3" }); await f.vedi("Ultima copia: ieri alle"); await f.scatta("italiano"); assert.equal(await f.js("document.documentElement.lang"), "it");
@@ -176,7 +176,7 @@ const AGGIORNAMENTO = {
     assert.equal(numero(), "0.0.9"); orario(600, { ora: "04:44", ogni: "settimana" }); // aperto come dall'orario, il caso più scomodo
     const f = await apri({ finto: true }); await f.vedi(`Version ${versione} is out`, 40); await f.scatta("nuova-versione"); await finche("l'orario", orologio, 20); const prima = orologio(); console.log("     " + prima);
     await f.clic("Update"); await f.vedi("The new version could not be downloaded", 60); console.log("     " + (await f.js("document.querySelector('#versione').innerText")).split("\n")[1]); assert.equal(numero(), "0.0.9"); ok("file con la firma sbagliata: rifiutato, resta la vecchia");
-    wsl(`cp ${servita}/buona.json ${servita}/latest.json`); await f.clic("Check for updates"); await f.vedi(`Version ${versione} is out`, 40); await f.clic("Update"); await finche("il programma si chiude", f.chiuso, 60);
+    wsl(`cp ${servita}/buona.json ${servita}/latest.json`); await f.clic("Check now"); await f.vedi(`Version ${versione} is out`, 40); await f.clic("Update"); await finche("il programma si chiude", f.chiuso, 60);
     // Riaperta dall'installer legge la configurazione vera: l'orario di prova va guardato prima che lo tolga.
     await finche("la versione nuova, con l'orario", () => ps(`if ((Get-Item '${exe}').VersionInfo.ProductVersion -eq '${versione}') { (Get-ScheduledTask MoveMyBox -EA SilentlyContinue).Description }`) === prima, 60);
     await finche("si riapre", aperti, 40); await sleep(6000); const id = aperti(); assert.match(id, /^\d+$/); ok("aggiornato alla " + numero() + ", riaperto, orario conservato");

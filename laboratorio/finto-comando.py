@@ -3,7 +3,7 @@
 stesse scritte e stesse domande, nessuna azione. FINTO_PASSO = secondi per passo.
 FINTO_GUASTO=si fa fallire l'azione a metà. FINTO_VECCHIO=si: la VPS ha ancora lo script
 italiano, come quelle autorizzate alle copie programmate con una versione fino alla 0.2.0."""
-import getpass, json, os, sys, time
+import getpass, json, os, signal, sys, time
 from datetime import datetime, timedelta
 P = float(os.environ.get("FINTO_PASSO", 1)); GUASTO = os.environ.get("FINTO_GUASTO") == "si"
 sulla_vps = lambda nuovo, vecchio: vecchio if os.environ.get("FINTO_VECCHIO") == "si" else nuovo
@@ -17,6 +17,7 @@ def barra(modello, giri=20, percento=True):
     print("\r\033[2K", end="", flush=True)
 def password(chiesta="[sudo: authenticate] Password: "):
     while getpass.getpass(chiesta) != "segreta": dire("sudo: Authentication failed, try again.")
+signal.signal(signal.SIGINT, lambda *_: sys.exit(130)) # fermato: esce zitto, come il comando vero
 a = sys.argv[1:]
 if a[0] == "list":
     ieri = datetime.now().astimezone().replace(hour=13, minute=22, second=8) - timedelta(days=1)
