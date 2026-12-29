@@ -147,7 +147,8 @@ dico "Putting the files back"
 # Il sistema di emergenza vive tutto in RAM: restic deve lasciarne libera un po'.
 GOMEMLIMIT=$(awk '/^MemTotal/{print int($2 * 0.5)}' /proc/meminfo)KiB; export GOMEMLIMIT
 CACHE=$M/.movemybox-cache; mkdir -p "$CACHE"
-"$QUI/restic" --cache-dir "$CACHE" --no-lock restore "$COPIA" --target "$M" --sparse --verify
+# /etc/movemybox: gli appunti di questo ripristino, che una copia fatta con lo script della 0.3.1 può avere.
+"$QUI/restic" --cache-dir "$CACHE" --no-lock restore "$COPIA" --target "$M" --exclude /etc/movemybox --sparse --verify
 rm -rf "$CACHE"
 
 dico "Adapting the system to the new machine"

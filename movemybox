@@ -123,15 +123,18 @@ collega_copie() { # rende raggiungibili le copie del PC dalla macchina remota
 }
 
 inventario_salvato() { # estrae dal PC l'inventario di una copia: COPIA CARTELLA
-  local e f; mkdir -p "$2"
-  if ! e=$(locale --quiet --no-lock restore "$1:/var/lib/movemybox/inventory" --target "$2" 2>&1); then
-    # Le copie fatte fino alla 0.3.1 lo tengono in un'altra cartella, e i suoi file hanno nomi italiani.
-    locale --quiet --no-lock restore "$1:/var/lib/vps-trasloco/inventario" --target "$2" > /dev/null 2>&1 || { echo "$e" >&2; exit 1; }
+  local fuori="$TMP/estratto" d f; d=$fuori/movemybox/inventory; rm -rf "$fuori"
+  locale --quiet --no-lock restore "$1:/var/lib" --target "$fuori" --include /movemybox/inventory --include /vps-trasloco/inventario > /dev/null
+  # Fino alla 0.3.1 stava in un'altra cartella, e i suoi file avevano nomi italiani. Ci sono tutte e due se
+  # la VPS ha ancora il comando programmato di allora: vale l'ultima scritta.
+  if [ "$fuori/vps-trasloco/inventario/disco.txt" -nt "$d/disk.txt" ]; then
+    d=$fuori/vps-trasloco/inventario
     for f in sistema:system disco:disk pacchetti:packages unit:units utenti:users porte:ports container:containers immagini:images volumi:volumes reti:networks database:databases siti:sites; do
-      [ ! -e "$2/${f%%:*}.txt" ] || mv "$2/${f%%:*}.txt" "$2/${f#*:}.txt"
+      [ ! -e "$d/${f%%:*}.txt" ] || mv "$d/${f%%:*}.txt" "$d/${f#*:}.txt"
     done
   fi
-  [ -s "$2/disk.txt" ] || errore "copy $1 does not contain the inventory."
+  [ -s "$d/disk.txt" ] || errore "copy $1 does not contain the inventory."
+  mv -T "$d" "$2"
 }
 
 # Le etichette: «live» a servizi accesi, «final» a servizi fermi, «good» se è stata riletta. Fino alla
@@ -235,12 +238,15 @@ conferma_spenta() { # la copia è buona: la VPS di partenza può restare spenta
 }
 
 lancia_programmata() { # il solo comando che la VPS lascia partire senza password
-  "${SSH[@]}" "$HOST" "test -r $AUTORIZZATO/versione" || errore "$HOST_ARG has not authorized scheduled copies yet: run 'movemybox authorize $HOST_ARG'."
-  [ "$("${SSH[@]}" "$HOST" "cat $AUTORIZZATO/versione")" = "$(versione_comando)" ] || echo "The VPS has the command of an earlier version: to update it, run 'movemybox authorize $HOST_ARG'."
-  local t=(); [ -t 0 ] && t=(-t)
+  # I secondi nomi, «versione» e «copia-programmata», sono quelli messi dalla 0.3.1: il permesso dato allora vale ancora.
+  local t=() v; v=$("${SSH[@]}" "$HOST" "cat $AUTORIZZATO/version 2>/dev/null || cat $AUTORIZZATO/versione 2>/dev/null") || errore "$HOST_ARG has not authorized scheduled copies yet: run 'movemybox authorize $HOST_ARG'."
+  [ "$v" = "$(versione_comando)" ] || echo "The VPS has the command of an earlier version: to update it, run 'movemybox authorize $HOST_ARG'."
+  # Quello della 0.3.1 cerca il segnale con il nome di allora: copierebbe una VPS tenuta spenta.
+  "${SSH[@]}" "$HOST" 'test ! -e /etc/movemybox/services-off' || { echo "MoveMyBox is keeping the services of this VPS off: start them, then make the copy again." >&2; return 1; }
+  [ -t 0 ] && t=(-t)
   # Il file dei segreti si apre e sparisce subito; Ctrl+C arriva fino di là dal terminale.
   # shellcheck disable=SC2029
-  "${SSH[@]}" "${t[@]}" "$HOST" "exec 3< '$FILE_SEGRETI'; rm -f '$FILE_SEGRETI'; if [ \$(id -u) = 0 ]; then $AUTORIZZATO/copia-programmata <&3; else sudo -n $AUTORIZZATO/copia-programmata <&3; fi"
+  "${SSH[@]}" "${t[@]}" "$HOST" "exec 3< '$FILE_SEGRETI'; rm -f '$FILE_SEGRETI'; c=$AUTORIZZATO/scheduled-copy; [ -e \$c ] || c=$AUTORIZZATO/copia-programmata; if [ \$(id -u) = 0 ]; then \$c <&3; else sudo -n \$c <&3; fi"
 }
 versione_comando() { (cd "$QUI/lib" && cat copia-programmata salva.sh inventario.sh comune.sh; echo "$RESTIC_SHA") | sha256sum | cut -c1-12; }
 

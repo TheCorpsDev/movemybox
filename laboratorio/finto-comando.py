@@ -26,7 +26,7 @@ elif a[0] == "keep": pass
 elif a[0] == "move-copies":
     titolo(f"Copying to {a[1]}", ""); barra("{g} GiB / 18.500 GiB"); titolo("Reading the copies back in the new folder", ""); barra("{n} / 412380 packs"); titolo(f"The copies are now in {a[1]}", "")
 elif a[0] == "authorize":
-    time.sleep(P); password(); dire("Authorization removed: scheduled copies can no longer start." if "--remove" in a else "Authorized: ubuntu can run only /usr/local/lib/movemybox/copia-programmata")
+    time.sleep(P); password(); dire("Authorization removed: scheduled copies can no longer start." if "--remove" in a else "Authorized: ubuntu can run only /usr/local/lib/movemybox/scheduled-copy")
 elif a[0] == "info": dire("copia=4f7c21ab", "sistema=Ubuntu 26.04.1 LTS", "nome=vmi0000001", "avvio=bios", "root_usati=24159191040", "ip=192.0.2.10", "container=18",
     *(f"sito={s}" for s in ("calendar.example.com", "cloud.example.com", "photos.example.com", "shop.example.com", "status.example.com")))
 elif a[0] == "save":

@@ -36,6 +36,14 @@ adesso 2201 keep 2; adesso 2201 save $V; [ "$(stato 2201)" = active ] || no "ser
 [ -z "$($L dentro 2201 'ls -d /var/lib/vps-trasloco /var/tmp/vps-trasloco-cache.* /var/tmp/movemybox* 2> /dev/null' || true)" ] || no "resti sulla VPS"
 [ "$(etichette)" = "trasloco+buona movemybox+good" ] || no "etichette: $(etichette)"; [ "$(container "$(codice 1)")" = "$N" ] || no "container nella copia nuova: $(container "$(codice 1)") invece di $N"
 ok "riaccesi i servizi rimasti spenti, copia completa; le due copie buone restano, quelle a metà no"
+
+passo "permesso dato alla 0.3.1: sulla VPS resta il suo comando"; adesso 2201 keep all; prima 2201 authorize $V
+$L dentro 2201 'docker ps -q | head -1 | xargs docker stop' > /dev/null; adesso 2201 save $V --scheduled; grep -q 'command of an earlier version' "$D/prova.log" || no "il comando non è quello della 0.3.1"
+$L dentro 2201 'cd /var/lib && test vps-trasloco/inventario/disco.txt -nt movemybox/inventory/disk.txt' || no "un inventario solo: la prova non dimostra nulla"
+[ "$(etichette)" = "trasloco+buona movemybox+good movemybox+good" ] || no "etichette: $(etichette)"; [ "$(container "$(codice -1)")" = $((N - 1)) ] || no "container: $(container "$(codice -1)") invece di $((N - 1))"; ok "copia programmata con l'inventario giusto"
+$L dentro 2201 'mkdir -p /etc/movemybox; touch /etc/movemybox/services-off'
+if adesso 2201 save $V --scheduled; then no "il comando della 0.3.1 copia una VPS tenuta spenta"; fi; grep -q 'is keeping the services' <<< "$(tail -5 "$D/prova.log")" || no "si è fermata per altro"; $L dentro 2201 'rm -r /etc/movemybox'; ok "e non parte su una VPS tenuta spenta"
+adesso 2201 authorize $V; [ "$($L dentro 2201 'ls /usr/local/lib/movemybox | xargs')" = "comune.sh fingerprint inventario.sh restic salva.sh scheduled-copy version" ] || no "resti del permesso di prima"; ok "ridato il permesso, del comando di prima non resta nulla"
 $L spegni vecchia
 
 passo "VPS nuova, con un ripristino della 0.3.1 lasciato a metà"; $L nuova > /dev/null 2>&1; $L emergenza > /dev/null

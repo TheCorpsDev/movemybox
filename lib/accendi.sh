@@ -21,7 +21,8 @@ systemctl daemon-reload
 echo "Started: ${UNITA[*]:-none}"
 
 # Quelli che erano accesi ma che Docker non rialza da solo.
-INV=/var/lib/movemybox/inventory/containers.txt; [ -e "$INV" ] || INV=/var/lib/vps-trasloco/inventario/container.txt
+INV=/var/lib/movemybox/inventory/containers.txt; PRIMA=/var/lib/vps-trasloco/inventario/container.txt
+[ ! "$PRIMA" -nt "$INV" ] || INV=$PRIMA
 if [ -e "$INV" ]; then
   awk -F'|' '$4=="running" && $5!="always" && $5!="unless-stopped"{print $1}' "$INV" | xargs -r docker start >/dev/null
 fi

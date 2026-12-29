@@ -21,11 +21,11 @@ passo "VPS vecchia"; $L vecchia > "$D/prova.log" 2>&1; m setup
 if m save $V --scheduled; then no "parte senza permesso"; fi; grep -q "has not authorized" "$D/prova.log"; ok "senza permesso non parte"
 passo "permesso"; m authorize $V
 $L dentro 2201 'echo ubuntu:segreta | chpasswd; rm -f /etc/sudoers.d/90-cloud-init-users; usermod -aG sudo ubuntu'
-A=/usr/local/lib/movemybox/copia-programmata
+A=/usr/local/lib/movemybox/scheduled-copy
 io sudo -n true 2> /dev/null && no "sudo passa senza password"; ok "sudo chiede ancora la password per tutto il resto"
 io sudo -n $A qualcosa < /dev/null 2> /dev/null && no "accetta argomenti"
 io "sh -c 'echo x >> $A'" 2> /dev/null && no "l'utente può cambiare il comando"
-io "cat /usr/local/lib/movemybox/impronta" > /dev/null 2>&1 && no "l'impronta si legge"
+io "cat /usr/local/lib/movemybox/fingerprint" > /dev/null 2>&1 && no "l'impronta si legge"
 rifiuta() { local r; r=$(printf "$1" | docker exec -i $C bash /w/laboratorio/lab.sh dentro 2201 "sudo -u ubuntu sudo -n $A" 2>&1) && no "accettato: $1"; grep -q "$2" <<< "$r" || no "motivo diverso: $r"; }
 U=rest:http://trasloco:$(printf 'a%.0s' $(seq 48))@127.0.0.1:4000/vps/
 rifiuta 'RESTIC_REPOSITORY=rest:http://altrove.example/vps/\nRESTIC_PASSWORD=x\n' "invalid destination"
@@ -51,6 +51,7 @@ passo "trasloco vero"; $L dentro 2201 'rm -rf /var/tmp/movemybox*'
 $L movemybox 2201 save $V --leave-off 2>&1 | tee -a "$D/prova.log" | grep -E 'no errors|is ready|left off|go back'
 [ "$(stato)" = inactive ] || no "servizi accesi: $(stato)"; $L spegni vecchia; $L avvia-vecchia > /dev/null; sleep 8
 [ "$(stato)" = inactive ] || no "dopo il riavvio: $(stato)"; [ -z "$($L dentro 2201 'systemctl list-timers --all --no-legend | grep movemybox' || true)" ]; ok "spenti anche dopo un riavvio"
+io test -e /etc/movemybox/services-off || no "l'utente non può vedere che è tenuta spenta"
 if m save $V --scheduled; then no "copia una VPS che tiene spenta"; fi; grep -q 'is keeping the services' "$D/prova.log"; ok "da spenta non si fa copiare"
 m start $V --address 127.0.0.1; accesi_entro 60
 $L movemybox 2201 verify $V --address 127.0.0.1 | tail -4
