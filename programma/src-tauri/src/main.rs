@@ -165,12 +165,15 @@ fn installata() -> bool {
 /// Dopo un aggiornamento l'installer riapre il programma con gli argomenti di prima: se c'era
 /// quello dell'orario, adesso però davanti c'è una persona.
 fn appena_aggiornata(app: &AppHandle) -> bool {
-    let Ok(file) = app.path().app_local_data_dir().map(|d| d.join("ultima-versione")) else { return false };
-    let (questa, prima) = (app.package_info().version.to_string(), std::fs::read_to_string(&file).unwrap_or_default());
-    if prima != questa {
-        let _ = file.parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(file, &questa);
+    let Ok(dati) = app.path().app_local_data_dir() else { return false };
+    let (file, di_prima) = (dati.join("last-version"), dati.join("ultima-versione")); // il secondo nome è quello fino alla 0.3.1
+    let questa = app.package_info().version.to_string();
+    let prima = std::fs::read_to_string(&file).or_else(|_| std::fs::read_to_string(&di_prima)).unwrap_or_default();
+    if prima != questa || !file.is_file() {
+        let _ = std::fs::create_dir_all(&dati);
+        let _ = std::fs::write(&file, &questa);
     }
+    let _ = std::fs::remove_file(di_prima);
     !prima.is_empty() && prima != questa
 }
 
