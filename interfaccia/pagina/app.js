@@ -10,11 +10,12 @@ const DISEGNI = {
   pc: 'M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 20h7M12 16v4',
   fatto: 'M5 12.5l4.5 4.5L19 7.5', no: 'M7 7l10 10M17 7L7 17', spento: 'M7 12h10',
   avanti: 'M9 6l6 6-6 6', indietro: 'M15 6l-6 6 6 6',
+  disco: 'M6.5 5h11L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5zM3 13h18M16.5 16h.01M13 16h.01',
   attenzione: 'M12 4L2.8 19.5h18.4zM12 10v4.5M12 17h.01', nota: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
 };
 function icona(nome) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': nome === 'vps' || nome === 'pc' ? 1.4 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': ['vps', 'pc', 'disco'].includes(nome) ? 1.4 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
   p.setAttribute('d', DISEGNI[nome]); s.append(p); return s;
 }
 function h(tipo, attributi = {}, ...figli) { // il testo entra sempre come testo, mai come HTML
@@ -84,56 +85,78 @@ function viaggio(da, a, corre) {
   const capo = (cosa, nome) => h('.capo', {}, icona(cosa), h('span', {}, nome));
   return h('.viaggio' + (corre ? '.in-corso' : ''), {}, capo(...da), h('.strada', {}, h('.scatola', {}, h('img', { src: '/icona.svg', alt: '' }))), capo(...a));
 }
+function fermo(da, a, dove = 0) { // il viaggio prima di cominciare: la scatola aspetta, o è già arrivata
+  const v = viaggio(da, a); v.style.setProperty('--dove', dove); return v;
+}
+const rinomina = (v, capo, nome, senza = T`Your VPS`) => { v.querySelectorAll('.capo span')[capo].textContent = nome || senza; };
+const grande = testo => testo.replace(/^./, c => c.toUpperCase());
+
+// La disposizione di tutte le pagine: apertura, due colonne, fascia. Lo stile dice come si stringono.
+const apertura = (testi, v) => h('section.apertura', {}, h('.titolone', {}, ...testi), v);
+const testa = (titolo, testo, v, ...altro) => apertura([indietro(), h('h1', {}, titolo), h('p.guida', {}, testo), ...altro], v);
+const gruppo = (titolo, ...dentro) => h('section.gruppo', {}, h('h2', {}, titolo), ...dentro);
+const colonne = (...due) => h('.colonne', {}, ...due);
+const fascia = (...celle) => h('.fascia', {}, ...celle);
+const dato = (titolo, ...testo) => h('div', {}, h('div', {}, h('h3', {}, titolo), h('p', {}, ...testo)));
+const passo = (n, titolo, ...corpo) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, titolo), h('.corpo', {}, ...corpo));
+function tappe(...voci) { // cosa succederà, in ordine: [titolo, testo, segnale, tono del segnale]
+  return h('ol.passi.tappe', {}, ...voci.map(([titolo, testo, segnale, tono], i) => h('li', {}, h('span.segno', {}, String(i + 1)), h('h3', {}, titolo), segnale ? h('span.segnale' + (tono ? '.' + tono : ''), {}, segnale) : null, h('.corpo', {}, testo))));
+}
+const succede = (lista, titolo = T`What happens`) => gruppo(titolo, h('.foglio.imbottito', {}, lista));
+const liberi = () => stato.spazio.disco ? T`. ${gb(stato.spazio.liberi)} free on ${stato.spazio.disco}.` : T`. ${gb(stato.spazio.liberi)} free.`;
+const quale = copia => T`${grande(quando(copia.quando))}, ${gb(copia.byte)}.`;
 
 function casa() {
-  const copia = buona(), v = viaggio(['vps', copia ? copia.nome : T`Your VPS`], ['pc', T`This PC`]);
-  v.style.setProperty('--dove', copia ? 1 : 0);
+  const copia = buona(), v = fermo(['vps', copia ? copia.nome : T`Your VPS`], ['pc', T`This PC`], copia ? 1 : 0);
   const riga = (titolo, testo, ...azione) => h('div', {}, h('div', {}, h('h3', {}, titolo), h('p', {}, ...testo)), ...azione);
   const porta = (dove, titolo, testo) => h('a', { href: '#' + dove }, h('div', {}, h('h3', {}, titolo), h('p', {}, testo)), icona('avanti'));
 
   if (!stato.chiave.esiste || !stato.strumenti) return [
-    h('section.apertura', {}, v, h('.titolone', {}, h('h1', {}, T`Put your VPS in a box`),
-      h('p.sotto', {}, T`MoveMyBox copies the whole VPS to this PC, encrypted, and puts it back identical on another machine whenever you want. ` + (stato.chiave.esiste ? T`First it downloads two tools: the copies and the key you already have stay where they are.` : T`First it downloads two tools and creates the key of the copies.`))),
-    h('.tasti', {}, tasto(T`Set up MoveMyBox`, () => avvia({ azione: 'prepara' }), 'primo'))), comeFunziona()];
+    apertura([h('h1', {}, T`Put your VPS in a box`),
+      h('p.guida', {}, T`MoveMyBox copies the whole VPS to this PC, encrypted, and puts it back identical on another machine whenever you want. ` + (stato.chiave.esiste ? T`First it downloads two tools: the copies and the key you already have stay where they are.` : T`First it downloads two tools and creates the key of the copies.`)),
+      h('.tasti', {}, tasto(T`Set up MoveMyBox`, () => avvia({ azione: 'prepara' }), 'primo'))], v),
+    gruppo(T`How it works`, comeFunziona())];
 
   if (!stato.collegata || stato.sparita) return [
-    h('section.apertura', {}, viaggio(['vps', T`Your VPS`], ['pc', T`This PC`]), h('.titolone', {}, h('h1', {}, stato.collegata ? T`The copies cannot be found` : T`Drive ${stato.cartella.slice(0, 2)} is not connected`),
-      h('p.sotto', {}, T`The copies are in `, h('code', {}, stato.cartella), stato.collegata ? T`, but that folder no longer exists or is empty. If you moved or renamed it, put it back where it was.` : T`. Connect it and try again: the copies are not lost.`)),
-    h('.tasti', {}, tasto(T`Try again`, async () => { try { stato = await chiama('stato'); disegna(); } catch (e) { mostraErrore(e); } }, 'primo'))), suQuestoPC(riga)];
+    apertura([h('h1', {}, stato.collegata ? T`The copies cannot be found` : T`Drive ${stato.cartella.slice(0, 2)} is not connected`),
+      h('p.guida', {}, T`The copies are in `, h('code', {}, stato.cartella), stato.collegata ? T`, but that folder no longer exists or is empty. If you moved or renamed it, put it back where it was.` : T`. Connect it and try again: the copies are not lost.`),
+      h('.tasti', {}, tasto(T`Try again`, async () => { try { stato = await chiama('stato'); disegna(); } catch (e) { mostraErrore(e); } }, 'primo'))], v), suQuestoPC()];
 
-  const t = stato.trasloco;
+  const t = stato.trasloco, come = comeFunziona();
+  come.id = 'come'; come.hidden = !(spiega ?? !copia);
+  const mostraCome = tasto(T`How it works`, () => { spiega = come.hidden; come.hidden = !spiega; mostraCome.setAttribute('aria-expanded', spiega); }, 'testo', { 'aria-expanded': String(!come.hidden), 'aria-controls': 'come' });
   return [
-    h('section.apertura', {}, v,
-      h('.titolone', {},
-        h('h1', {}, copia ? T`Last copy: ${quando(copia.quando)}` : T`No copy of your VPS yet`),
-        h('p.sotto', {}, copia ? T`It holds the whole VPS ${copia.nome}: ${numero(copia.file)} files, ${gb(copia.byte)}. It was read back in full and it is good. What the apps wrote afterwards is not in it.`
-          : T`The first copy downloads everything and can take half an hour. Later ones only download what changed.`)),
-      h('.tasti', {}, collegamento(copia ? T`Save again` : T`Save the VPS`, 'salva', 'primo'))),
+    apertura([h('h1', {}, copia ? T`Last copy: ${quando(copia.quando)}` : T`No copy of your VPS yet`),
+      h('p.guida', {}, copia ? T`It holds the whole VPS ${copia.nome}: ${numero(copia.file)} files, ${gb(copia.byte)}. It was read back in full and it is good. What the apps wrote afterwards is not in it.`
+        : T`The first copy downloads everything and can take half an hour. Later ones only download what changed.`),
+      h('.tasti', {}, collegamento(copia ? T`Save again` : T`Save the VPS`, 'salva', 'primo'), mostraCome)], v),
+    come,
 
-    h('section.gruppo', {}, h('h2', {}, T`The copies`), h('.foglio.righe', {},
-      porta('programmate', T`Scheduled copies`, testoProgrammate()),
-      riga(T`Where they are`, [stato.spazio.usati === null ? T`Counting how much space they take up in ` : T`They take up ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), stato.spazio.disco ? T`. ${gb(stato.spazio.liberi)} free on ${stato.spazio.disco}.` : T`. ${gb(stato.spazio.liberi)} free.`],
-        h('.tasti', {}, stato.dischi.length && !stato.fissa && (copia || stato.copie.length) ? collegamento(T`Move`, 'sposta') : null, copia ? apriFile('copie', T`Open`) : null)),
-      riga(T`How many to keep`, [stato.tieni ? T`After each successful save, the latest ${stato.tieni} stay and the older ones are deleted.` : T`None are deleted. Each copy only adds what changed.`],
-        pillole('tieni', T`How many copies to keep`, [[0, T`All`], ...(stato.tieni && ![3, 5, 10].includes(stato.tieni) ? [[stato.tieni, String(stato.tieni)]] : []), [3, '3'], [5, '5'], [10, '10']], stato.tieni, cambiaTieni)),
-      copia ? riga(T`Check^title`, [T`Reads all the copies back and looks for errors. It does not touch the VPS.`], h('.tasti', {}, tasto(T`Check`, controllaCopie))) : null)),
+    colonne(
+      gruppo(T`The copies`, h('.foglio.righe', {},
+        porta('programmate', T`Scheduled copies`, testoProgrammate()),
+        riga(T`Where they are`, [stato.spazio.usati === null ? T`Counting how much space they take up in ` : T`They take up ${gb(stato.spazio.usati)} in `, h('code', {}, stato.cartella), liberi()],
+          h('.tasti', {}, stato.dischi.length && !stato.fissa && (copia || stato.copie.length) ? collegamento(T`Move`, 'sposta') : null, copia ? apriFile('copie', T`Open`) : null)),
+        riga(T`How many to keep`, [stato.tieni ? T`After each successful save, the latest ${stato.tieni} stay and the older ones are deleted.` : T`None are deleted. Each copy only adds what changed.`],
+          pillole('tieni', T`How many copies to keep`, [[0, T`All`], ...(stato.tieni && ![3, 5, 10].includes(stato.tieni) ? [[stato.tieni, String(stato.tieni)]] : []), [3, '3'], [5, '5'], [10, '10']], stato.tieni, cambiaTieni)),
+        copia ? riga(T`Check^title`, [T`Reads every copy for errors. It does not touch the VPS.`], h('.tasti', {}, tasto(T`Check`, controllaCopie))) : null)),
 
-    h('section.gruppo', {}, h('h2', {}, T`Put it back on another machine`), h('.foglio.righe', {},
-      porta('trasloco', T`Guided move`, t ? T`In progress, at the step “${PASSI_TRASLOCO[t.passo]}”. Pick it up from there.` : T`It walks you through from start to finish: moving to a new VPS, pausing the one you have, or resuming it.`),
-      porta('ripristina', T`Restore`, T`Rewrites a new VPS with the copy, step by step.`),
-      porta('accendi', T`Start`, T`Starts sites and containers, which stay off after a restore.`),
-      porta('verifica', T`Verify`, T`Compares a VPS with the copy: packages, containers, databases, sites.`))),
+      gruppo(T`Put it back on another machine`, h('.foglio.righe', {},
+        porta('trasloco', T`Guided move`, t ? T`In progress, at the step “${PASSI_TRASLOCO[t.passo]}”. Pick it up from there.` : T`It walks you through from start to finish: moving to a new VPS, pausing the one you have, or resuming it.`),
+        porta('ripristina', T`Restore`, T`Rewrites a new VPS with the copy, step by step.`),
+        porta('accendi', T`Start`, T`Starts sites and containers, which stay off after a restore.`),
+        porta('verifica', T`Verify`, T`Compares a VPS with the copy: packages, containers, databases, sites.`)))),
 
-    suQuestoPC(riga),
-    comeFunziona(),
+    suQuestoPC(),
   ];
 }
-function suQuestoPC(riga) {
-  return h('section.gruppo', {}, h('h2', {}, T`On this PC`), h('.foglio.righe', {},
-    riga(T`Key`, [T`Without this key the copies never open again. Keep it in your password manager too: it is in the file `, h('code', {}, stato.chiave.percorso), '.'], h('.tasti', {}, apriFile('chiave'))),
-    stato.comando === null ? null : riga(T`Terminal command`, stato.comando ? [T`In Ubuntu you can type `, h('code', {}, 'movemybox'), T` and do the same things without this window.`] : [T`Optional: adds to Ubuntu the command `, h('code', {}, 'movemybox'), T`, to do the same things without this window.`],
-      h('.tasti', {}, tasto(stato.comando ? T`Remove` : T`Add`, cambiaComando))),
-    stato.programma ? h('div', { id: 'versione' }, ...rigaVersione()) : riga(T`Version ${stato.versione}`, [T`To update, download the new version and run again `, h('code', {}, './install.sh'), '.'])));
+function suQuestoPC() {
+  const cella = (titolo, testo, azione) => { const c = dato(titolo, ...testo); c.append(h('.tasti', {}, azione)); return c; }, apri = apriFile('chiave');
+  return gruppo(T`On this PC`, fascia(
+    cella(T`Key`, apri ? [T`Without this key the copies never open again. Keep it in your password manager too.`] : [T`Without this key the copies never open again. Keep it in your password manager too: it is in the file `, h('code', {}, stato.chiave.percorso), '.'], apri),
+    stato.comando === null ? null : cella(T`Terminal command`, stato.comando ? [T`In Ubuntu you can type `, h('code', {}, 'movemybox'), T` and do the same things without this window.`] : [T`Optional: adds to Ubuntu the command `, h('code', {}, 'movemybox'), '.'],
+      tasto(stato.comando ? T`Remove` : T`Add`, cambiaComando)),
+    stato.programma ? h('div', { id: 'versione' }, ...rigaVersione()) : dato(T`Version ${stato.versione}`, T`To update, download the new version and run again `, h('code', {}, './install.sh'), '.')));
 }
 async function cambiaTieni(n) {
   const via = stato.copie.filter(c => c.buona).length - n;
@@ -148,7 +171,7 @@ function rigaVersione() {
     scarico: nuova.percento ? T`Downloading ${nuova.versione}: ${nuova.percento}%.` : T`Downloading ${nuova.versione}.`, errore: traduci(nuova.testo), copia: T`This copy is not installed: only the one set up by the installer can update.` };
   const occupato = nuova.stato === 'cerco' || nuova.stato === 'scarico';
   return [h('div', {}, h('h3', {}, T`Version ${stato.versione}`), h('p', { 'aria-live': 'polite' }, testi[nuova.stato])),
-    h('.tasti', {}, nuova.stato === 'copia' ? null : nuova.stato === 'pronta' ? tasto(T`Update`, () => aggiorna(true), 'primo') : tasto(T`Check for updates`, () => aggiorna(false), '', { disabled: occupato }))];
+    h('.tasti', {}, nuova.stato === 'copia' ? null : nuova.stato === 'pronta' ? tasto(T`Update`, () => aggiorna(true), 'primo') : tasto(T`Check now`, () => aggiorna(false), '', { disabled: occupato }))];
 }
 const aggiorna = installa => chiama('aggiorna', { installa }).catch(mostraErrore);
 addEventListener('aggiornamento', e => {
@@ -164,14 +187,14 @@ function mostraNovita() { // un cenno in alto, da qualunque pagina, ma non duran
 async function cambiaComando() {
   try { await chiama('comando', { attivo: !stato.comando }); stato = await chiama('stato'); disegna(true); } catch (e) { mostraErrore(e); }
 }
+let spiega = null; // finché non si sceglie, la spiegazione è aperta solo se non c'è ancora una copia
 function comeFunziona() {
-  const passo = (n, titolo, testo) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, titolo), h('.corpo', {}, testo));
-  return h('details', {}, h('summary', {}, icona('avanti'), T`How it works`), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
+  return h('section.foglio.imbottito.modulo', { 'aria-label': T`How it works` }, h('ol.passi.tappe.quattro', {},
     passo(1, T`Save`, T`Copies the whole VPS while the sites are up. Then it stops them for a few minutes, copies the latest changes and starts them again. The copy stays on this PC, encrypted with your key.`),
     passo(2, T`Restore`, T`Whenever you want, even months later, it rewrites a new VPS with the copy: programs, sites, databases, users and passwords are as they were. Only the address changes.`),
     passo(3, T`Start`, T`After a restore the sites stay off, so that two VPSs never work at the same time. You start them when the new one is to take the place of the old one.`),
     passo(4, T`Verify`, T`Compares the new VPS with the copy, databases included. Cancel the old one only when everything matches.`)),
-  h('p.guida', {}, T`A copy is a snapshot: what the apps write afterwards is not in it. Make it right before moving or cancelling. For now it works with Contabo VPSs running Ubuntu.`)));
+  h('p.aiuto', {}, T`A copy is a snapshot: what the apps write afterwards is not in it. Make it right before moving or cancelling. For now it works with Contabo VPSs running Ubuntu.`));
 }
 async function controllaCopie() {
   if (await chiedi({ titolo: T`Read all the copies back?`, testo: stato.spazio.usati === null ? T`It reads everything and looks for errors. It takes a few minutes and does not touch the VPS.` : T`It reads ${gb(stato.spazio.usati)} and looks for errors. It takes a few minutes and does not touch the VPS.`, si: T`Check` })) avvia({ azione: 'controlla' });
@@ -197,14 +220,26 @@ function spunta(titolo, testo, alCambio = () => {}) {
   const input = h('input', { type: 'checkbox', onchange: alCambio });
   return { riga: h('label.spunta', {}, input, h('span.quadro', {}, icona('fatto')), h('span', {}, titolo, h('small', {}, testo))), acceso: () => input.checked };
 }
-const testa = (titolo, testo) => h('.titolone', {}, indietro(), h('h1', {}, titolo), h('p.guida', {}, testo));
 const modulo = (invia, ...figli) => h('form.foglio.imbottito.modulo', { onsubmit: e => { e.preventDefault(); invia(); } }, ...figli);
 const invio = (testo, classe = 'primo') => h('button.tasto.' + classe, { type: 'submit' }, testo);
 
+const chiedePassword = () => [T`Connecting to the VPS`, T`If needed it asks you for the password, which is not saved.`];
 function paginaSalva() {
-  const macchina = sceltaMacchina(() => {}), caldo = spunta(T`Copy only with the sites up`, T`It stops nothing and helps you get ahead. On its own it is not enough for a restore.`);
-  return [testa(T`Save the VPS`, T`Copies everything while the sites are up, then stops them for a few minutes for the latest changes. They start again by themselves, even if this PC goes off.`),
-    modulo(() => avvia({ azione: 'salva', macchina: macchina.valore(), solo_caldo: caldo.acceso() }), macchina.campo, caldo.riga, h('.tasti', {}, invio(T`Begin`)))];
+  const copia = buona(), v = fermo(['vps', ''], ['pc', T`This PC`]), lista = h('.foglio.imbottito');
+  const macchina = sceltaMacchina(() => aggiorna()), caldo = spunta(T`Copy only with the sites up`, T`It stops nothing and helps you get ahead. On its own it is not enough for a restore.`, () => aggiorna());
+  function aggiorna() {
+    const su = T`Sites up`, giu = T`Sites down`; rinomina(v, 0, macchina.valore());
+    lista.replaceChildren(tappe([...chiedePassword(), su], [T`Copy with the sites up`, T`It is the longest part. After the first copy, it only downloads what changed.`, su],
+      ...(caldo.acceso() ? [[T`Done^title`, T`What was downloaded stays: the next full save will be shorter.`, su]]
+        : [[T`Final copy with the sites stopped`, T`Takes the latest changes. After 20 minutes at most the sites start again anyway.`, giu, 'ambra'], [T`Reading the copy back on the PC`, T`Reads everything back and tells you if the copy is good.`, su]])));
+  }
+  aggiorna();
+  return [testa(T`Save the VPS`, T`Copies everything while the sites are up, then stops them for a few minutes for the latest changes. They start again by themselves, even if this PC goes off.`, v),
+    colonne(gruppo(T`What to save`, modulo(() => avvia({ azione: 'salva', macchina: macchina.valore(), solo_caldo: caldo.acceso() }), macchina.campo, caldo.riga, h('.tasti', {}, invio(T`Begin`)))),
+      h('section.gruppo', {}, h('h2', {}, T`What happens`), lista)),
+    fascia(copia ? dato(T`Last copy`, quale(copia)) : dato(T`First copy`, T`It downloads the whole VPS and can take half an hour. The next ones are shorter.`),
+      dato(T`Where it goes`, T`In `, h('code', {}, stato.cartella), liberi()),
+      dato(copia ? T`Earlier copies` : T`How many to keep`, stato.tieni ? T`After each successful save, the latest ${stato.tieni} stay and the older ones are deleted.` : copia ? T`They all stay, nothing is deleted.` : T`None are deleted. Each copy only adds what changed.`))];
 }
 
 function paginaRipristina() {
@@ -212,23 +247,31 @@ function paginaRipristina() {
   if (!copia) return senzaCopia(T`Restore`);
   const ricetta = h('p', {}, T`From the Contabo panel, install the same version of Ubuntu as the copy, then wait for the machine to boot once.`);
   scheda(copia.codice).then(s => ricetta.replaceChildren(T`From the Contabo panel, install `, h('b', {}, s.sistema), T`, on a disk of at least ${Math.ceil((+s.root_usati + 2147483648) / 1e9)} GB. Then wait for the machine to boot once.`), () => {});
-  const indirizzo = h('input', { type: 'text', id: 'indirizzo', placeholder: T`for example 203.0.113.7`, autocomplete: 'off', spellcheck: 'false' });
+  const v = fermo(['pc', T`This PC`], ['vps', T`New VPS`]);
+  const indirizzo = h('input', { type: 'text', id: 'indirizzo', placeholder: T`for example 203.0.113.7`, autocomplete: 'off', spellcheck: 'false', oninput: () => rinomina(v, 1, indirizzo.value.trim(), T`New VPS`) });
   const rifai = spunta(T`This machine already holds a restore to redo`, T`Needed only if you have already restored this copy on that machine.`);
-  const passo = (n, titolo, ...corpo) => h('li', {}, h('span.segno', {}, String(n)), h('h3', {}, titolo), h('.corpo', {}, ...corpo));
-  return [testa(T`Restore on a new VPS`, T`Rewrites the whole machine with the copy from ${quando(copia.quando)}. Before erasing anything it shows you the disk and asks for confirmation.`),
-    modulo(() => avvia({ azione: 'ripristina', macchina: indirizzo.value, copia: copia.codice, rifai: rifai.acceso() }), h('ol.passi', {},
-      passo(1, T`Install Ubuntu`, ricetta),
-      passo(2, T`Boot it in rescue mode`, h('p', {}, T`From the same panel, start the Rescue System and choose a password. You will be asked for it here in a moment.`)),
-      passo(3, T`Type its address`, h('label.solo-voce', { for: 'indirizzo' }, T`Address of the new VPS`), indirizzo, rifai.riga)),
-    h('.tasti', {}, invio(T`Check the machine`)))];
+  const intatto = T`Nothing changes`;
+  return [testa(T`Restore on a new VPS`, T`Rewrites the whole machine with the copy from ${quando(copia.quando)}. Before erasing anything it shows you the disk and asks for confirmation.`, v),
+    colonne(
+      gruppo(T`Before you begin`, modulo(() => avvia({ azione: 'ripristina', macchina: indirizzo.value, copia: copia.codice, rifai: rifai.acceso() }), h('ol.passi', {},
+        passo(1, T`Install Ubuntu`, ricetta),
+        passo(2, T`Boot it in rescue mode`, h('p', {}, T`From the same panel, start the Rescue System and choose a password. You will be asked for it here in a moment.`)),
+        passo(3, T`Type its address`, h('label.solo-voce', { for: 'indirizzo' }, T`Address of the new VPS`), indirizzo, rifai.riga)),
+      h('.tasti', {}, invio(T`Check the machine`)))),
+      succede(tappe([T`Checking the machine`, T`Looks at whether the disk is big enough and the system is the right one.`, intatto],
+        [T`Your confirmation`, T`Shows you the disk and what is on it. It goes on only if you type the address of the machine.`, intatto],
+        [T`Copying the files`, T`Erases the disk and puts back programs, sites, databases, users and passwords.`, T`Disk erased`, 'ambra'],
+        [T`Reading every file back`, T`Checks that every file is the same as in the copy, then makes the disk bootable.`],
+        [T`What is left to do`, T`You reboot it from the panel, point the domains to it and start the sites.`]))),
+    fascia(dato(T`Copy to put back`, quale(copia)), dato(T`Sites and containers`, T`They stay off until you start them, even if the machine reboots.`), dato(T`Original VPS`, T`It is not touched and stays as it is.`))];
 }
 
 function paginaAccendi() {
-  const copia = buona(), nota = h('div');
+  const copia = buona(), nota = h('div'), v = fermo(['pc', T`This PC`], ['vps', ''], 1);
   const vecchia = spunta(T`The old VPS is off, or its services are stopped`, T`With two VPSs running at once, notifications and scheduled jobs would go out twice.`, () => aggiorna());
   const macchina = sceltaMacchina(() => aggiorna()), via = invio(T`Start the services`);
   function aggiorna() {
-    via.disabled = !vecchia.acceso(); nota.replaceChildren(); nota.hidden = true;
+    via.disabled = !vecchia.acceso(); nota.replaceChildren(); nota.hidden = true; rinomina(v, 1, macchina.valore());
     if (copia) scheda(copia.codice).then(s => {
       if (!s.ip.includes(macchina.indirizzo())) return;
       nota.hidden = false;
@@ -236,26 +279,34 @@ function paginaAccendi() {
     }, () => {});
   }
   aggiorna();
-  return [testa(T`Start the services`, T`After a restore, sites and containers stay off. Start them when the new VPS has rebooted and is to take the place of the old one.`),
-    modulo(() => avvia({ azione: 'accendi', macchina: macchina.valore() }), macchina.campo, nota, vecchia.riga, h('.tasti', {}, via))];
+  const su = T`Sites up`;
+  return [testa(T`Start the services`, T`After a restore, sites and containers stay off. Start them when the new VPS has rebooted and is to take the place of the old one.`, v),
+    colonne(gruppo(T`What to start`, modulo(() => avvia({ azione: 'accendi', macchina: macchina.valore() }), macchina.campo, nota, vecchia.riga, h('.tasti', {}, via))),
+      succede(tappe([...chiedePassword(), T`Sites down`, 'ambra'], [T`Starting sites and containers`, T`Everything that was running at the time of the copy starts again.`, su],
+        [T`Waiting for the containers`, T`Waits until they are ready, 5 minutes at most, and lists the ones that are on and the ones that are off.`, su], [T`Verify`, T`When it is done you can compare the VPS with the copy right away.`, su]))),
+    fascia(dato(T`The domains`, T`Point them to the new VPS: until then visitors look for the old one.`), dato(T`The old VPS`, T`Keep the old one off for a few more days, then cancel it: as long as it exists, you can go back.`), dato(T`The next copy`, T`Make a copy of the new VPS as soon as you can.`))];
 }
 
 function paginaVerifica() {
   const copia = buona();
   if (!copia) return senzaCopia(T`Verify`);
-  const nota = h('div', { hidden: true }), macchina = sceltaMacchina(() => aggiorna());
+  const v = fermo(['pc', T`This PC`], ['vps', ''], 1), nota = h('div', { hidden: true }), macchina = sceltaMacchina(() => aggiorna());
   function aggiorna() {
-    nota.hidden = true;
+    nota.hidden = true; rinomina(v, 1, macchina.valore());
     scheda(copia.codice).then(s => {
       if (!s.ip.includes(macchina.indirizzo())) return;
       nota.hidden = false; nota.replaceChildren(avviso('', T`${macchina.valore()} is the original VPS: you will see what changed after the copy.`));
     }, () => {});
   }
   aggiorna();
-  return [testa(T`Verify a VPS`, T`Compares it with the copy from ${quando(copia.quando)}. It only reads, it changes nothing.`),
-    modulo(() => avvia({ azione: 'verifica', macchina: macchina.valore(), copia: copia.codice }), macchina.campo, nota, h('.tasti', {}, invio(T`Verify`)))];
+  const voce = (titolo, testo) => h('li', {}, icona('fatto'), h('div', {}, h('h3', {}, titolo), h('p.aiuto', {}, testo)));
+  return [testa(T`Verify a VPS`, T`Compares it with the copy from ${quando(copia.quando)}. It only reads, it changes nothing.`, v),
+    colonne(gruppo(T`What to verify`, modulo(() => avvia({ azione: 'verifica', macchina: macchina.valore(), copia: copia.codice }), macchina.campo, nota, h('.tasti', {}, invio(T`Verify`)))),
+      succede(h('ul.elenco', {}, voce(T`Programs and users`, T`Installed packages, users and enabled services.`), voce(T`Network`, T`Firewall and listening ports.`), voce(T`Containers`, T`Images, volumes, networks and the state of each container.`),
+        voce(T`Databases`, T`Every table, and how many rows it has.`), voce(T`Sites`, T`How each one responds, asked from inside the VPS.`)), T`What it compares`)),
+    fascia(dato(T`Copy to compare with`, quale(copia)), dato(T`Sites and containers`, T`They stay as they are: the verification stops nothing.`), dato(T`Rows that change`, T`Where the apps write by themselves it is normal: it points them out without counting them as errors.`))];
 }
-const senzaCopia = titolo => [testa(titolo, T`This needs a full copy of the VPS first.`), h('.tasti', {}, collegamento(T`Save the VPS`, 'salva', 'primo'))];
+const senzaCopia = titolo => [testa(titolo, T`This needs a full copy of the VPS first.`, fermo(['vps', T`Your VPS`], ['pc', T`This PC`]), h('.tasti', {}, collegamento(T`Save the VPS`, 'salva', 'primo')))];
 
 /* ---------- dove stanno le copie ---------- */
 function paginaSposta() {
@@ -263,16 +314,18 @@ function paginaSposta() {
   const usati = stato.spazio.usati, nome = h('input', { type: 'text', id: 'nome-cartella', value: 'VPS copies', autocomplete: 'off', spellcheck: 'false', oninput: () => mostra() });
   const adatti = [...stato.dischi].sort((a, b) => b.liberi - a.liberi), dove = h('p.aiuto');
   const dischi = pillole('disco', T`Drive`, adatti.map(d => [d.nome, T`${d.nome} ${gb(d.liberi)} free`]), adatti[0]?.nome, () => mostra());
-  const disco = () => sceltoIn(dischi, 'disco'), via = invio(T`Move the copies`);
+  const disco = () => sceltoIn(dischi, 'disco'), via = invio(T`Move the copies`), v = fermo(['disco', stato.cartella.slice(0, 2)], ['disco', '']);
   function mostra() {
+    rinomina(v, 1, disco());
     const d = adatti.find(x => x.nome === disco()), stretto = d.liberi < usati + 2 ** 30;
     via.disabled = stretto || !nome.value.trim();
     dove.textContent = stretto ? T`There is no room on ${d.nome}: ${gb(usati + 2 ** 30)} are needed.` : T`The copies will be in ${d.nome}\\${nome.value.trim()}`;
   }
   mostra();
-  return [testa(T`Move the copies`, T`They are now in ${stato.cartella} and take up ${gb(usati)}. It copies them to the new folder, reads them back in full and only then starts using it.`),
-    modulo(() => avvia({ azione: 'sposta', disco: disco(), nome: nome.value }), campo(T`On which drive?`, dischi), h('.campo', {}, h('label.nome', { for: 'nome-cartella' }, T`Folder name`), nome, dove),
-      avviso('', T`The previous ones are not deleted: you decide when to remove them.`), h('.tasti', {}, via))];
+  return [testa(T`Move the copies`, T`They are now in ${stato.cartella} and take up ${gb(usati)}. It copies them to the new folder, reads them back in full and only then starts using it.`, v),
+    colonne(gruppo(T`Where to put them`, modulo(() => avvia({ azione: 'sposta', disco: disco(), nome: nome.value }), campo(T`On which drive?`, dischi), h('.campo', {}, h('label.nome', { for: 'nome-cartella' }, T`Folder name`), nome, dove), h('.tasti', {}, via))),
+      succede(tappe([T`Copying to the new folder`, T`If you stop it halfway, the copies stay where they are now.`], [T`Reading all the copies back`, T`Reads everything in the new folder and looks for errors.`], [T`New folder in use`, T`Only if everything is good does MoveMyBox start using it, scheduled copies included.`]))),
+    fascia(dato(T`Previous copies`, T`The previous ones are not deleted: you decide when to remove them.`), dato(T`The key`, T`It is not in this folder and does not move: it stays on this PC.`))];
 }
 
 /* ---------- copie programmate ---------- */
@@ -290,28 +343,35 @@ function ultimaProgrammata(p) {
   return { riuscita: T` The last one, ${q}, succeeded.`, fallita: T` The last one, ${q}, failed. ${frase(u.motivo)}`, fermata: T` The last one, ${q}, was stopped.`, saltata: T` The last one was skipped. ${frase(u.motivo)}` }[u.esito] || '';
 }
 function paginaProgrammate() {
-  if (!stato.programma) return [testa(T`Scheduled copies`, T`The Windows program starts them by itself. With the commands only, you schedule them.`), h('section.foglio.imbottito.modulo', {}, h('ol.passi', {},
-    ...[[T`Give the permission`, [T`Once only, for each VPS: `, h('code', {}, 'movemybox authorize NAME')]], [T`Schedule the command`, [T`With cron, or with Task Scheduler: `, h('code', {}, 'movemybox save NAME --scheduled')]]].map(([t, c], i) =>
-      h('li', {}, h('span.segno', {}, String(i + 1)), h('h3', {}, t), h('.corpo', {}, h('p', {}, ...c))))))];
+  const v = fermo(['vps', ''], ['pc', T`This PC`]), su = T`Sites up`;
+  const allOra = titolo => tappe([titolo, T`If this PC is on, the copy starts by itself.`, su], [T`Copy with the sites up`, T`After the first copy, it only downloads what changed.`, su],
+    [T`Final copy with the sites stopped`, T`Takes the latest changes. After 20 minutes at most the sites start again anyway.`, T`Sites down`, 'ambra'],
+    [T`Reading the copy back on the PC`, stato.programma ? T`Then a Windows notification tells you how it went.` : T`Reads everything back and tells you if the copy is good.`, su]);
+  if (!stato.programma) { rinomina(v, 0, ''); return [testa(T`Scheduled copies`, T`The Windows program starts them by itself. With the commands only, you schedule them.`, v), colonne(gruppo(T`What to do`, h('.foglio.imbottito', {}, h('ol.passi', {},
+    passo(1, T`Give the permission`, h('p', {}, T`Once only, for each VPS: `, h('code', {}, 'movemybox authorize NAME'))), passo(2, T`Schedule the command`, h('p', {}, T`With cron, or with Task Scheduler: `, h('code', {}, 'movemybox save NAME --scheduled')))))),
+    succede(allOra(T`At the chosen time`)))]; }
   const p = stato.programmate || {}, macchina = sceltaMacchina(() => mostra(), p.macchina);
   const ogni = pillole('ogni', T`How often`, [['settimana', T`Every week`], ['giorno', T`Every day`]], p.ogni || 'settimana', () => mostra());
-  const giorno = pillole('giorno', T`Day`, GIORNI.map((g, i) => [i, g]), p.giorno ?? 6);
+  const giorno = pillole('giorno', T`Day`, GIORNI.map((g, i) => [i, h('abbr', { title: g }, g.slice(0, 3))]), p.giorno ?? 6);
   const ora = h('input', { type: 'text', id: 'ora', inputmode: 'numeric', value: p.ora || '13:00', maxlength: 5, autocomplete: 'off', 'aria-describedby': 'ora-aiuto', oninput: () => mostra() });
   const recupera = pillole('recupera', T`If the PC is off`, [['no', T`Skip it`], ['si', T`Do it as soon as it is on`]], p.recupera ? 'si' : 'no');
-  const campoGiorno = campo(T`Which day?`, giorno), permesso = h('div'), via = invio(p.attive ? T`Save` : T`Turn on`);
+  const campoGiorno = campo(T`Which day?`, giorno), permesso = dato(T`Permission`, ''), lista = h('.foglio.imbottito'), via = invio(p.attive ? T`Save` : T`Turn on`);
   const oraScritta = () => { const t = ora.value.trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); return t && +t[1] < 24 && +(t[2] || 0) < 60 ? `${t[1].padStart(2, '0')}:${t[2] || '00'}` : null; };
   function mostra() {
     campoGiorno.hidden = sceltoIn(ogni, 'ogni') !== 'settimana'; via.disabled = !oraScritta() || !macchina.valore();
-    const gia = p.autorizzata && macchina.valore() === p.macchina;
-    permesso.replaceChildren(avviso('', gia ? T`The VPS has already given the permission: the password is no longer needed.` : T`The first time, the VPS asks for your password. It allows a single command, the one that makes the copy: the password is not saved.`));
+    const gia = p.autorizzata && macchina.valore() === p.macchina, scelte = { ogni: sceltoIn(ogni, 'ogni'), giorno: +sceltoIn(giorno, 'giorno'), ora: oraScritta() };
+    rinomina(v, 0, macchina.valore()); lista.replaceChildren(allOra(scelte.ora ? cadenza(scelte) : T`At the chosen time`));
+    permesso.querySelector('p').replaceChildren(gia ? T`The VPS has already given the permission: the password is no longer needed.` : T`The first time, the VPS asks for your password. It allows a single command, the one that makes the copy: the password is not saved.`);
   }
   mostra();
-  return [testa(T`Scheduled copies`, T`At the chosen time, if this PC is on, the copy starts by itself in a minimised window. It does not turn the PC on or wake it up.`),
-    modulo(() => programma({ attive: true, macchina: macchina.valore(), ogni: sceltoIn(ogni, 'ogni'), giorno: +sceltoIn(giorno, 'giorno'), ora: oraScritta(), recupera: sceltoIn(recupera, 'recupera') === 'si' }),
-      macchina.campo, campo(T`How often?`, ogni), campoGiorno,
-      h('.campo', {}, h('label.nome', { for: 'ora' }, T`At what time?`), ora, h('p.aiuto', { id: 'ora-aiuto' }, T`The sites stop for a few minutes, as in every copy. Choose a quiet time, away from the backups the VPS already makes by itself.`)),
-      campo(T`If the PC is off at that time?`, recupera), permesso,
-      h('.tasti', {}, via, p.attive ? tasto(T`Turn off`, () => programma({ attive: false })) : null, p.autorizzata ? tasto(T`Remove the permission`, togliPermesso) : null))];
+  return [testa(T`Scheduled copies`, T`At the chosen time, if this PC is on, the copy starts by itself in a minimised window. It does not turn the PC on or wake it up.`, v),
+    colonne(gruppo(T`When to make them`, modulo(() => programma({ attive: true, macchina: macchina.valore(), ogni: sceltoIn(ogni, 'ogni'), giorno: +sceltoIn(giorno, 'giorno'), ora: oraScritta(), recupera: sceltoIn(recupera, 'recupera') === 'si' }),
+      macchina.campo, h('.affianco', {}, campo(T`How often?`, ogni), h('.campo', {}, h('label.nome', { for: 'ora' }, T`At what time?`), ora)), campoGiorno,
+      h('p.aiuto', { id: 'ora-aiuto' }, T`The sites stop for a few minutes, as in every copy. Choose a quiet time, away from the backups the VPS already makes by itself.`),
+      campo(T`If the PC is off at that time?`, recupera),
+      h('.tasti', {}, via, p.attive ? tasto(T`Turn off`, () => programma({ attive: false })) : null, p.autorizzata ? tasto(T`Remove the permission`, togliPermesso) : null))),
+    h('.lato', {}, h('section.gruppo', {}, h('h2', {}, T`What happens`), lista),
+      gruppo(T`Where things stand`, fascia(dato(T`Now`, p.attive ? T`${cadenza(p)}, if the PC is on.${ultimaProgrammata(p)}` : T`Off. A copy starts only when you make one.`), permesso))))];
 }
 async function programma(dati) {
   try {
@@ -334,20 +394,29 @@ function paginaTrasloco() {
   if (!copia) return senzaCopia(T`Guided move`);
   if (!t) {
     const porta = (modo, titolo, testo) => h('button.porta', { type: 'button', onclick: () => trasloca({ modo }) }, h('div', {}, h('h3', {}, titolo), h('p', {}, testo)), icona('avanti'));
-    return [testa(T`Guided move`, T`One step at a time, with checks in between. You can close it and pick it up whenever you want: MoveMyBox remembers where you were.`), h('.foglio.righe', {},
-      porta('nuova', T`Move to a new VPS now`, T`You have already bought the new one. The old one stops, the new one takes its place.`),
-      porta('pausa', T`Pause the VPS`, T`Make the last copy and stop paying for it. The sites stay off until you resume it.`),
-      porta('riprendi', T`Resume a paused VPS`, T`Put the last copy on a new VPS, even months later.`))];
+    return [testa(T`Guided move`, T`One step at a time, with checks in between. You can close it and pick it up whenever you want: MoveMyBox remembers where you were.`, fermo(['vps', copia.nome], ['vps', T`New VPS`])),
+      colonne(gruppo(T`What do you want to do?`, h('.foglio.righe', {},
+        porta('nuova', T`Move to a new VPS now`, T`You have already bought the new one. The old one stops, the new one takes its place.`),
+        porta('pausa', T`Pause the VPS`, T`Make the last copy and stop paying for it. The sites stay off until you resume it.`),
+        porta('riprendi', T`Resume a paused VPS`, T`Put the last copy on a new VPS, even months later.`))),
+      succede(tappe([T`The Contabo panel`, T`To install Ubuntu on the new VPS, start it in rescue mode and, at the end, cancel the old one.`], [T`Your domains’ panel`, T`To point the sites to the address of the new VPS.`],
+        [T`A couple of hours`, T`The sites are unreachable from the final copy until the new VPS is started. Choose a quiet moment.`]), T`What you will need`)),
+      fascia(dato(T`Last copy`, quale(copia)), dato(T`If you change your mind`, T`As long as the original VPS exists you can go back and start it again.`))];
   }
   const { titolo, passi } = MODI[t.modo], ora = passi.indexOf(t.passo);
   const esci = tasto(t.passo === passi.at(-1) ? T`I’m done` : T`Give up`, async () => {
     if (t.passo === passi.at(-1)) { await trasloca({ finito: true }); location.hash = ''; return; }
     if (await chiedi({ titolo: T`Abandon the guided move?`, testo: t.spenta ? T`MoveMyBox forgets where you were. The original VPS stays off: to start it again use “Go back to the old one”.` : T`MoveMyBox forgets where you were. The VPSs and the copies stay as they are.`, si: T`Abandon`, pericolo: true })) trasloca({ finito: true });
   }, t.passo === passi.at(-1) ? 'primo' : '');
-  return [testa(titolo, t.nuova ? t.vecchia && t.modo === 'nuova' ? T`From ${t.vecchia} to ${t.nuova}.` : T`To ${t.nuova}.` : T`One step at a time. You can close it and pick it up whenever you want.`),
-    h('section.foglio.imbottito', {}, h('ol.passi', {}, ...passi.map((passo, i) => h('li.' + (i < ora ? 'fatto' : i === ora ? 'ora' : 'attesa'), i === ora ? { 'aria-current': 'step' } : {},
-      h('span.segno', {}, i < ora ? icona('fatto') : i === ora ? '' : String(i + 1)), h('h3', {}, PASSI_TRASLOCO[passo]), i === ora ? h('.corpo.modulo', {}, ...FAI[passo](t, copia)) : null)))),
-    h('.tasti', {}, ora > 0 ? tasto(T`Previous step`, () => trasloca({ passo: passi[ora - 1] })) : null, t.spenta && t.vecchia ? tasto(T`Go back to the old one`, () => tornaIndietro(t)) : null, esci)];
+  const vecchia = ['vps', t.vecchia || copia.nome], nuova = ['vps', t.nuova || T`New VPS`], pc = ['pc', T`This PC`];
+  const v = fermo(...{ nuova: [vecchia, nuova], pausa: [vecchia, pc], riprendi: [pc, nuova] }[t.modo], ora / (passi.length - 1));
+  const dati = Object.entries({ [T`Step`]: T`${ora + 1} of ${passi.length}`, [T`Original VPS`]: t.modo !== 'riprendi' && t.vecchia && (t.spenta ? T`${t.vecchia}, with the sites off` : t.vecchia), [T`New VPS`]: t.modo !== 'pausa' && (t.nuova || T`Not chosen yet`), [T`Last copy`]: quale(copia).replace(/\.$/, ''), [T`Copies folder`]: stato.cartella }).filter(([, x]) => x);
+  return [testa(titolo, t.nuova ? t.vecchia && t.modo === 'nuova' ? T`From ${t.vecchia} to ${t.nuova}.` : T`To ${t.nuova}.` : T`One step at a time. You can close it and pick it up whenever you want.`, v),
+    h('.colonne.sbilanciate', {}, h('.lato', {}, gruppo(T`The steps`, h('.foglio.imbottito', {}, h('ol.passi', {}, ...passi.map((passo, i) => h('li.' + (i < ora ? 'fatto' : i === ora ? 'ora' : 'attesa'), i === ora ? { 'aria-current': 'step' } : {},
+      h('span.segno', {}, i < ora ? icona('fatto') : i === ora ? '' : String(i + 1)), h('h3', {}, PASSI_TRASLOCO[passo]), i === ora ? h('.corpo.modulo', {}, ...FAI[passo](t, copia)) : null))))),
+    h('.tasti', {}, ora > 0 ? tasto(T`Previous step`, () => trasloca({ passo: passi[ora - 1] })) : null, t.spenta && t.vecchia ? tasto(T`Go back to the old one`, () => tornaIndietro(t)) : null, esci)),
+    h('.lato', {}, gruppo(T`Where things stand`, h('.foglio.imbottito', {}, h('dl.dati', {}, ...dati.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])))),
+      avviso('', t.spenta && t.vecchia ? T`As long as the original VPS exists you can go back and start it again.` : T`You can close the window and pick it up whenever you want: MoveMyBox remembers where you were.`)))];
 }
 async function tornaIndietro(t) {
   if (await chiedi({ titolo: T`Start ${t.vecchia} again?`, testo: T`It starts as it was at the time of the final copy. What the apps have written on the new one since then is not there. Turn the new one off first, if it is on: two at once would do everything twice.`, si: T`Start the old one again`, pericolo: true })) avvia({ azione: 'accendi', macchina: t.vecchia, indirizzo: t.da, trasloco: 'indietro' });
@@ -454,12 +523,13 @@ let scarto = 0;
 function paginaLavoro() {
   const def = LAVORI[lavoro.azione], parti = {};
   if (def.da) parti.viaggio = viaggio(def.da(lavoro.macchina), def.a(lavoro.macchina), true);
-  parti.titolo = h('h1'); parti.sotto = h('p.guida'); parti.siti = h('div'); parti.domanda = h('div'); parti.esito = h('div.gruppo');
-  parti.passi = h('ol.passi'); parti.registro = h('pre.registro', { tabindex: 0, 'aria-label': T`Technical details` }); parti.fondo = h('.tasti');
+  parti.titolo = h('h1'); parti.sotto = h('p.guida'); parti.fondo = h('.tasti', { hidden: true });
+  parti.siti = h('.siti', { hidden: true }); parti.domanda = h('.chiede', { hidden: true }); parti.esito = h('.gruppo.esito', { hidden: true });
+  parti.passi = h('ol.passi'); parti.registro = h('pre.registro', { tabindex: 0, 'aria-label': T`Technical details` });
   parti.scritte = 0; parti.chiesta = null; parti.finita = false; vista = parti;
   parti.riquadro = h('section.foglio.imbottito', {}, parti.passi);
-  return [h('section.apertura', {}, parti.viaggio, h('.titolone', {}, parti.titolo, parti.sotto)), parti.siti, parti.domanda, parti.esito, parti.riquadro,
-    h('details', {}, h('summary', {}, icona('avanti'), T`Technical details`), h('p.guida', {}, T`These are the original messages of the programs at work, in English. You can ignore them: they only help to find the cause if something goes wrong.`), parti.registro), parti.fondo];
+  return [apertura([parti.titolo, parti.sotto, parti.fondo], parti.viaggio), h('.colonne.lavoro', {}, parti.riquadro, h('.lato', {}, parti.domanda, parti.esito, parti.siti,
+    h('details', { open: innerWidth >= 960 }, h('summary', {}, icona('avanti'), T`Technical details`), h('p.guida', {}, T`These are the original messages of the programs at work, in English. You can ignore them: they only help to find the cause if something goes wrong.`), parti.registro)))];
 }
 
 function aggiornaLavoro() {
@@ -508,7 +578,7 @@ function aggiornaLavoro() {
   p.esito.hidden = !p.esito.children.length;
   if ($('#novita').hidden === !!lavoro.fine && nuova.stato === 'pronta') mostraNovita();
 }
-function cambia(dove, chiave, disegna) { if (dove.dataset.chiave !== chiave) { dove.dataset.chiave = chiave; dove.replaceChildren(...(chiave ? [disegna(chiave)] : [])); dove.hidden = !dove.childNodes.length; } }
+function cambia(dove, chiave, disegna) { if (dove.dataset.chiave !== chiave) { dove.dataset.chiave = chiave; dove.replaceChildren(...(chiave ? [disegna(chiave)] : [])); dove.hidden = !dove.children.length; } }
 function resto(av) {
   if (!av.percento || av.percento < 3 || av.percento >= 100 || av.secondi < 8) return '';
   const s = av.secondi * (100 - av.percento) / av.percento;

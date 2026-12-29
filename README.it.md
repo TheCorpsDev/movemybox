@@ -11,7 +11,7 @@ Per ora: VPS Contabo con Ubuntu, avvio e dischi come quelli installati da Contab
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="immagini/it/inizio-scuro.png">
-    <img src="immagini/it/inizio-chiaro.png" width="640" alt="La finestra di MoveMyBox: data dell'ultima copia, copie programmate, dove stanno e quante tenerne">
+    <img src="immagini/it/inizio-chiaro.png" width="820" alt="La finestra di MoveMyBox: data dell'ultima copia, copie programmate, dove stanno e quante tenerne">
   </picture>
 </p>
 
@@ -83,7 +83,7 @@ La finestra non fa nulla di suo: lancia i comandi descritti qui sotto e ne mostr
 
 Chiede conferma e la password di `sudo` della VPS. La prima copia è lunga, perché scarica tutto; le successive scaricano solo le differenze.
 
-<p align="center"><img src="immagini/it/salvataggio.png" width="640" alt="Salvataggio in corso: i passaggi fatti, quello attuale con il tempo che manca e un avviso perché i siti sono fermi"></p>
+<p align="center"><img src="immagini/it/salvataggio.png" width="820" alt="Salvataggio in corso: i passaggi fatti, quello attuale con il tempo che manca e un avviso perché i siti sono fermi"></p>
 
 Se il PC sparisce mentre i servizi sono spenti, la VPS se ne accorge in circa 30 secondi e li riaccende. Se si blocca anche lo script, al più tardi dopo 22 minuti ci pensa un timer impostato prima di fermarli.
 
@@ -99,7 +99,7 @@ Ogni copia aggiunge solo ciò che è cambiato. `./movemybox keep 5` conserva le 
 
 ### Copie programmate
 
-<p align="center"><img src="immagini/it/programmate.png" width="640" alt="Copie programmate: macchina, giorno, ora e cosa fare se il PC è spento"></p>
+<p align="center"><img src="immagini/it/programmate.png" width="820" alt="Copie programmate: macchina, giorno, ora e cosa fare se il PC è spento"></p>
 
 Dal programma per Windows si scelgono giorno e ora. Se il PC è acceso la copia parte da sola, in una finestra ridotta che alla fine si chiude; non accende e non sveglia il PC. All'inizio sono spente.
 
@@ -118,7 +118,7 @@ Una VPS autorizzata con una versione fino alla 0.2.0 usa ancora il comando di al
 
 ## Trasloco guidato
 
-<p align="center"><img src="immagini/it/trasloco.png" width="640" alt="Trasloco guidato: i passi già fatti, quello attuale e quelli che mancano"></p>
+<p align="center"><img src="immagini/it/trasloco.png" width="820" alt="Trasloco guidato: i passi già fatti, quello attuale e quelli che mancano"></p>
 
 È un percorso in cui la finestra dice cosa fare, lo fa dove può, controlla e passa al passo dopo. Si può chiudere e riprendere. Serve per tre cose:
 
@@ -148,7 +148,7 @@ Con i comandi: `save vps --leave-off`, `restore IP --check-only`, `start vps --a
    ```
 
    Mostra il disco che verrà cancellato e chiede di riscrivere l'indirizzo per conferma.
-   <p align="center"><img src="immagini/it/conferma.png" width="640" alt="Conferma prima di cancellare il disco: mostra disco e contenuto e chiede di riscrivere l'indirizzo"></p>
+   <p align="center"><img src="immagini/it/conferma.png" width="820" alt="Conferma prima di cancellare il disco: mostra disco e contenuto e chiede di riscrivere l'indirizzo"></p>
 
 4. Riavvia la VPS (`reboot` nel sistema di emergenza). Da qui si entra con le chiavi SSH e le password di prima.
 5. Aggiorna i DNS dei tuoi domini e `HostName` in `~/.ssh/config`, poi:
@@ -161,7 +161,7 @@ Con i comandi: `save vps --leave-off`, `restore IP --check-only`, `start vps --a
    ./movemybox verify vps
    ```
 
-<p align="center"><img src="immagini/it/verifica.png" width="640" alt="Esito della verifica: pacchetti, servizi, container, siti e database corrispondono alla copia"></p>
+<p align="center"><img src="immagini/it/verifica.png" width="820" alt="Esito della verifica: pacchetti, servizi, container, siti e database corrispondono alla copia"></p>
 
 **Non disdire la VPS vecchia finché la verifica non corrisponde**, e tieni una seconda copia della cartella delle copie fuori dal PC. Se la vecchia è ancora accesa, ferma i suoi servizi prima di `start`.
 

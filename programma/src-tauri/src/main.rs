@@ -347,8 +347,10 @@ fn main() {
             aggiorna::ogni_ora(io.clone());
             let f = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("MoveMyBox")
-                .inner_size(980.0, 860.0)
+                .inner_size(1280.0, 820.0)
                 .min_inner_size(420.0, 560.0)
+                // Su uno schermo più piccolo si adatta, senza finire sotto la barra di Windows.
+                .prevent_overflow()
                 .center()
                 // All'ora di una copia resta ridotta: non deve coprire ciò che si sta facendo.
                 .visible(!da_orario)

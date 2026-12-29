@@ -22,10 +22,10 @@
 }
 
 * { box-sizing: border-box; margin: 0; }
-html { scrollbar-width: thin; scrollbar-color: var(--bordo) transparent; scrollbar-gutter: stable; }
+html { scrollbar-width: thin; scrollbar-color: var(--bordo) transparent; scrollbar-gutter: stable both-edges; }
 body { min-height: 100dvh; background: var(--fondo); color: var(--testo); font: 400 16px/1.55 Onest, system-ui, sans-serif; }
 h1, h2, h3 { line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
-h1 { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.35rem); font-weight: 650; }
+h1 { font-size: clamp(1.7rem, 1.25rem + 1.2vw, 2.25rem); font-weight: 650; }
 h2 { font-size: 1.1rem; font-weight: 620; }
 h3 { font-size: 1rem; font-weight: 600; letter-spacing: 0; }
 p { text-wrap: pretty; }
@@ -36,10 +36,10 @@ main:focus { outline: none; }
 [hidden] { display: none !important; }
 .solo-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.testata, main { width: min(100% - 40px, 780px); margin-inline: auto; }
-.testata { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding-block: 22px; }
+.testata, main { width: min(100% - 2 * clamp(16px, 2.6vw, 32px), 1296px); margin-inline: auto; }
+.testata { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding-block: 14px 12px; }
 .marchio { margin-right: auto; display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.08rem; letter-spacing: -.01em; text-decoration: none; border-radius: 10px; }
-main { padding-block: 20px 72px; display: grid; gap: 36px; }
+main { padding-bottom: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 main > * { min-width: 0; }
 .entra { animation: entra .32s var(--curva) both; }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
@@ -54,21 +54,24 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tasto.primo:not(:disabled):hover { background: var(--verde-su); }
 .tasto.pericolo { background: var(--rosso); color: var(--foglio); box-shadow: none; }
 .tasto.pericolo:not(:disabled):hover { background: var(--rosso-su); }
+.tasto.testo { background: none; color: var(--testo2); box-shadow: none; }
+.tasto.testo:not(:disabled):hover { background: var(--foglio); color: var(--testo); box-shadow: none; }
 .tasto:disabled { background: var(--linea); color: var(--muto); cursor: not-allowed; }
 .tasti { display: flex; flex-wrap: wrap; gap: 10px; }
-.indietro { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--testo2); font-weight: 520; text-decoration: none; border-radius: 8px; width: fit-content; }
+.indietro { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--testo2); font-weight: 520; text-decoration: none; border-radius: 8px; width: fit-content; }
 .indietro:hover { color: var(--testo); }
 
-/* il viaggio della scatola */
-.viaggio { --dove: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+/* il viaggio della scatola. Si anima la quota, non la posizione: così ridimensionando la finestra la scatola non resta indietro */
+@property --dove { syntax: "<number>"; inherits: true; initial-value: 0; }
+.viaggio { --dove: 0; transition: --dove .9s var(--curva); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
 .capo { display: grid; justify-items: center; gap: 6px; font-size: .86rem; font-weight: 560; color: var(--testo2); max-width: 140px; }
 .capo svg { width: 46px; height: 46px; color: var(--testo); }
 .capo span { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
 .strada { position: relative; height: 46px; margin-bottom: 24px; container-type: inline-size; }
 .strada::before, .strada::after { content: ""; position: absolute; left: 0; bottom: 6px; height: 3px; border-radius: 3px; }
 .strada::before { right: 0; background: var(--linea); }
-.strada::after { width: 100%; background: var(--verde); transform-origin: left; transform: scaleX(var(--dove)); transition: transform .9s var(--curva); }
-.scatola { position: absolute; left: 0; bottom: 9px; width: 34px; height: 34px; transform: translateX(calc((100cqw - 34px) * var(--dove))); transition: transform .9s var(--curva); }
+.strada::after { width: 100%; background: var(--verde); transform-origin: left; transform: scaleX(var(--dove)); }
+.scatola { position: absolute; left: 0; bottom: 9px; width: 34px; height: 34px; transform: translateX(calc((100cqw - 34px) * var(--dove))); }
 .scatola img { display: block; width: 100%; }
 .in-corso .scatola img { animation: passo 1.1s ease-in-out infinite; }
 @keyframes passo { 50% { transform: translateY(-2.5px); } }
@@ -76,27 +79,56 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* fogli e righe */
 .foglio { background: var(--foglio); border-radius: 22px; box-shadow: var(--ombra); }
 .imbottito { padding: 26px 28px; }
-.gruppo { display: grid; gap: 14px; }
-.righe > * { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 24px; padding: 18px 24px; }
+.gruppo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.righe { display: flex; flex-direction: column; }
+.righe > * { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 22px; }
 .righe > * + * { border-top: 1px solid var(--linea); }
-.righe p { color: var(--testo2); font-size: .95rem; }
-.righe .tasto, .avviso .tasto, .corpo .tasto { min-height: 40px; padding-inline: 18px; }
-.righe .tasti { flex-wrap: nowrap; }
+.righe > * > div:first-child { flex: 1 1 200px; min-width: 0; }
+.righe :is(h3, p), .fascia :is(h3, p) { line-height: 1.4; }
+.righe p, .fascia p { margin-top: 2px; color: var(--testo2); font-size: .94rem; }
+.righe .tasto, .fascia .tasto, .avviso .tasto, .corpo .tasto { min-height: 40px; padding-inline: 18px; }
 .avviso .tasti { margin-top: 12px; } .corpo > p > .tasto { margin-top: 10px; display: flex; width: fit-content; }
-details > .foglio { margin-top: 10px; }
-.apertura { display: grid; gap: 26px; }
-.apertura .sotto, .guida { color: var(--testo2); max-width: 62ch; }
-.titolone { display: grid; gap: 10px; }
+.guida { color: var(--testo2); max-width: 62ch; }
+.titolone { display: grid; gap: 8px; min-width: 0; }
 
-.righe > a, .righe > .porta { text-decoration: none; text-align: left; width: 100%; transition: background .18s; }
+/* La finestra è più larga che alta. In alto il testo, e a destra il viaggio della scatola; sotto due colonne; in
+   fondo una fascia. Rimpicciolendola il viaggio sale sopra il testo e le colonne diventano una. */
+.apertura { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 22px 56px; }
+.apertura > .titolone { flex: 1 1 480px; } .apertura > .viaggio { flex: 1 1 380px; min-width: 0; }
+.titolone > .tasti { margin-top: 10px; }
+.titolone > .indietro { margin-bottom: -4px; }
+.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 28px; }
+.colonne > .gruppo > .foglio { flex: 1 1 auto; }
+.colonne .modulo, .colonne > .lato { display: flex; flex-direction: column; }
+.colonne .modulo { gap: 24px; } .colonne .modulo > .tasti { margin-top: auto; }
+.colonne > .lato { gap: 18px; min-width: 0; }
+.fascia { display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; border-radius: 22px; background: var(--linea); box-shadow: var(--ombra); }
+.fascia > * { flex: 1 1 min(100%, 320px); display: flex; align-items: center; gap: 10px 18px; padding: 12px 22px; background: var(--foglio); }
+.fascia > * > div:first-child { flex: 1 1 0; min-width: 0; }
+.fascia .tasti { flex: none; } .fascia:not(:has(.tasti)) > * { align-items: start; }
+.affianco { display: flex; flex-wrap: wrap; gap: 24px 36px; }
+.affianco input[type=text] { width: 116px; }
+@media (min-width: 960px) {
+  .colonne { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colonne.sbilanciate { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (max-width: 959.98px) { /* una colonna: ciò che chiede una risposta, o dice dei siti, sta sopra i passi */
+  .lavoro > .lato { display: contents; }
+  .lavoro .chiede { order: -3; } .lavoro .esito { order: -2; } .lavoro .siti { order: -1; }
+}
+.lavoro { align-items: start; }
+.lavoro details:has(.registro:empty) { display: none; } /* finché non c'è nulla da leggere */
+.lavoro:has(> .foglio[hidden]) > .lato { display: contents; } /* finito con un elenco: prende il posto dei passi */
+
+.righe > a, .righe > .porta { flex-wrap: nowrap; text-decoration: none; text-align: left; width: 100%; transition: background .18s; }
 .righe > :is(a, .porta):first-child { border-radius: 22px 22px 0 0; } .righe > :is(a, .porta):last-child { border-radius: 0 0 22px 22px; }
 .righe > :is(a, .porta):hover { background: var(--verde-velo); }
-.righe > :is(a, .porta) > svg { width: 22px; height: 22px; color: var(--muto); transition: transform .2s var(--curva), color .2s; }
+.righe > :is(a, .porta) > svg { flex: none; width: 22px; height: 22px; color: var(--muto); transition: transform .2s var(--curva), color .2s; }
 .righe > :is(a, .porta):hover > svg { transform: translateX(4px); color: var(--verde); }
 .righe > :is(a, .porta):focus-visible { outline-offset: -3px; }
 
 /* moduli */
-.modulo { display: grid; gap: 26px; }
+.modulo { display: grid; gap: 24px; }
 .campo { display: grid; gap: 10px; border: 0; padding: 0; min-width: 0; }
 .campo > legend, .campo > label.nome { font-weight: 600; padding: 0; margin-bottom: 10px; }
 .campo > label.nome { margin-bottom: 0; }
@@ -109,10 +141,12 @@ input::placeholder { color: var(--muto); }
 .scelta label { position: relative; cursor: pointer; }
 .scelta input, .spunta input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .scelta span { display: flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 99px; font-weight: 540; color: var(--testo2); transition: background .18s, color .18s; }
+.scelta abbr { text-decoration: none; }
 .scelta label:hover span { color: var(--testo); }
 .scelta input:checked + span { background: var(--verde); color: var(--su-verde); }
 .scelta input:focus-visible + span, .spunta input:focus-visible ~ .quadro { outline: 2.5px solid var(--verde); outline-offset: 2px; }
 .righe .scelta { background: var(--incavo); flex-wrap: nowrap; }
+.righe .scelta span { min-height: 38px; padding-inline: 16px; }
 #novita .tasto { min-height: 38px; padding-inline: 16px; font-size: .92rem; box-shadow: none; background: var(--verde-velo); color: var(--verde); }
 .tema { flex-wrap: nowrap; }
 .tema span { min-height: 34px; padding: 0 13px; font-size: .88rem; }
@@ -126,7 +160,7 @@ input::placeholder { color: var(--muto); }
 
 /* percorso guidato e passi del lavoro */
 .passi { list-style: none; padding: 0; display: grid; }
-.passi > li { position: relative; display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 16px; padding-bottom: 24px; }
+.passi > li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 16px; padding-bottom: 24px; }
 .passi > li:last-child { padding-bottom: 0; }
 .passi > li:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 34px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--linea); }
 .segno { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .9rem; font-weight: 620; background: var(--incavo); box-shadow: inset 0 0 0 1.5px var(--bordo); color: var(--testo2); }
@@ -142,6 +176,14 @@ input::placeholder { color: var(--muto); }
 .passi .ora .segno::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: batte 1.4s ease-in-out infinite; }
 @keyframes batte { 50% { transform: scale(.55); opacity: .6; } }
 .passi .rotto .segno { background: var(--rosso-velo); color: var(--rosso); box-shadow: none; }
+
+/* ciò che succederà, prima di cominciare */
+.tappe > li { gap: 2px 14px; padding-bottom: 18px; }
+.tappe .corpo { font-size: .94rem; line-height: 1.45; }
+.segnale { align-self: start; margin-top: 2px; padding: 3px 11px; border-radius: 99px; font-size: .88rem; line-height: 1.4; font-weight: 560; white-space: nowrap; background: var(--verde-velo); color: var(--verde); }
+.segnale.ambra { background: var(--ambra-velo); color: var(--ambra); }
+.quattro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px 28px; }
+.quattro > li { align-content: start; padding: 0; } .quattro > li::before { display: none; }
 
 /* avvisi, domande, esiti */
 .avviso { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 18px; border-radius: 16px; background: var(--verde-velo); color: var(--testo); }
@@ -159,14 +201,13 @@ input::placeholder { color: var(--muto); }
 .elenco pre { margin-top: 6px; color: var(--testo2); }
 .elenco.fitto { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 20px; }
 .elenco small { color: var(--muto); font-size: .88rem; display: block; line-height: 1.3; }
-details { border-radius: 16px; }
 summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; cursor: pointer; font-weight: 560; color: var(--testo2); list-style: none; border-radius: 10px; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 18px; height: 18px; transition: transform .2s var(--curva); }
 details[open] > summary svg { transform: rotate(90deg); }
 details > .guida { margin: 0 0 12px; }
 pre { font: .84rem/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.registro { max-height: 340px; overflow: auto; scrollbar-width: thin; padding: 16px 20px; border-radius: 16px; background: var(--incavo); box-shadow: inset 0 0 0 1px var(--linea); color: var(--testo2); }
+.registro { min-height: 96px; max-height: 340px; overflow: auto; scrollbar-width: thin; padding: 16px 20px; border-radius: 16px; background: var(--incavo); box-shadow: inset 0 0 0 1px var(--linea); color: var(--testo2); }
 .registro b { color: var(--testo); font-weight: 650; }
 
 dialog { margin: auto; border: 0; border-radius: 24px; padding: 28px; width: min(100% - 40px, 460px); background: var(--foglio); color: var(--testo); box-shadow: 0 24px 70px -20px rgb(0 0 0 / .45); }
@@ -176,11 +217,10 @@ dialog p { color: var(--testo2); }
 dialog .tasti { justify-content: flex-end; margin-top: 6px; }
 
 @media (max-width: 600px) {
-  .righe > div { grid-template-columns: 1fr; gap: 12px; } .righe > * { padding: 18px 20px; }
-  .righe .tasto { justify-self: start; }
+  .righe > *, .fascia > * { padding-inline: 20px; }
   .imbottito { padding: 22px 20px; }
   .capo { max-width: 84px; } .capo svg { width: 38px; height: 38px; }
-  .tema { flex-wrap: nowrap; }
-.tema span { padding: 0 10px; }
+  .tema span { padding: 0 10px; }
+  .testata { flex-wrap: wrap; } #novita { order: 1; flex-basis: 100%; } #novita .tasto { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
